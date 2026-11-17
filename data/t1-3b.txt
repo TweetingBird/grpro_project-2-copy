@@ -1,0 +1,3 @@
+10
+burrow 2
+rabbit 3

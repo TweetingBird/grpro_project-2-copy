@@ -1,0 +1,12 @@
+#BlueJ class context
+#Tue Nov 17 12:32:19 CET 2026
+comment0.target=Burrow
+comment0.text=\r\n K1-3\: Kaninhul. Et hul er NonBlocking, s\u00E5 dyr kan st\u00E5 p\u00E5 det uden at der sker noget (K1-3b).\r\n Et hul kan deles af flere kaniner (K1-2f), men en kanin er kun knyttet til \u00E9t hul.\r\n Hullet holder styr p\u00E5 hvilke kaniner der bor i det.\r\n
+comment1.params=rabbit
+comment1.target=void addRabbit(Rabbit)
+comment1.text=Kaldes af Rabbit.joinBurrow - brug den metode for at holde begge sider i sync.
+comment2.params=rabbit
+comment2.target=void removeRabbit(Rabbit)
+comment3.target=java.util.Set getRabbits()
+comment3.text=En kopi af m\u00E6ngden af kaniner, der bor i hullet.
+numComments=4

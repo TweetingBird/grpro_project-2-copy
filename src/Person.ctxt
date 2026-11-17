@@ -1,0 +1,9 @@
+#BlueJ class context
+#Tue Nov 17 12:32:21 CET 2026
+comment0.target=Person
+comment1.params=dog
+comment1.target=void setDog(Dog)
+comment1.text=Kaldes af Dog's konstrukt\u00F8r, s\u00E5 hund og ejer altid refererer til hinanden.
+comment2.target=boolean hasDog()
+comment3.target=Dog getDog()
+numComments=4

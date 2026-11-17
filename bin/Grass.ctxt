@@ -1,0 +1,9 @@
+#BlueJ class context
+#Tue Nov 17 12:32:20 CET 2026
+comment0.target=Grass
+comment0.text=\r\n K1-1\: Gr\u00E6s. Gr\u00E6s er NonBlocking, s\u00E5 dyr kan st\u00E5 p\u00E5 det uden at gr\u00E6sset p\u00E5virkes (K1-1c).\r\n Gr\u00E6s spreder sig (K1-1b) til et tilf\u00E6ldigt nabofelt, som ikke allerede har et ikke-blokerende\r\n element (gr\u00E6s eller kaninhul) - et felt kan nemlig kun rumme \u00E9t NonBlocking objekt.\r\n
+comment1.target=Grass()
+comment2.params=r
+comment2.target=Grass(java.util.Random)
+comment2.text=Konstrukt\u00F8r med eget Random-objekt, s\u00E5 tests kan styre tilf\u00E6ldigheden.
+numComments=3

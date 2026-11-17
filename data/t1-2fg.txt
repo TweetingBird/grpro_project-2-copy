@@ -1,0 +1,4 @@
+15
+grass 20
+rabbit 4
+burrow 1-2
