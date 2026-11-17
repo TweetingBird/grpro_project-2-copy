@@ -1,11 +1,4 @@
 # WorldSimulator (nogle komponenter hedder stadig ITUmulator)
-
-*Alle filer i dette repository er maskinoversat fra originalen og kan derfor indeholde fejl (oprindeligt på dansk). Desuden er størstedelen af formateringen gået tabt på grund af GitHubs markdown-format.*
-
-Hvis du er lærer og vil bruge projektet helt eller delvist, så se markdown-filen [her](./teachers/readme.md).
-Bibliotekets kildekode findes [her](./src/), og dokumentationen findes online [her](https://sebastiannicolajsen.github.io/WorldSimulator/) eller som filer [her](./documentation/). Projektbeskrivelsen og de tilhørende temaer, som de blev gennemført første gang, findes [her](./project/).
-
-
 # Introduktionsguide
 
 Denne fil er en introduktion til at bruge biblioteket, hvor du bygger en lille minisimulation. Før du går i gang, er det en god idé at gøre dig bekendt med den tilhørende Java-dokumentation, som findes [her](https://sebastiannicolajsen.github.io/WorldSimulator/). Vi bruger biblioteket af flere grunde. Først og fremmest, så du kan øve dig i at bruge (og forstå) biblioteker, du ikke har brugt før.
