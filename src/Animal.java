@@ -31,7 +31,7 @@ public abstract class Animal implements Actor, DynamicDisplayInformationProvider
 
 // øger dyrets alder med et, og sikrer at energien ikke overstiger dyrets "Max Energy".
 
-    protected void IncrementAge {
+    protected void IncrementAge (){
         age++;
         energy = Math.min(energy, maxEnergy());
     }
@@ -88,6 +88,7 @@ public abstract class Animal implements Actor, DynamicDisplayInformationProvider
     public void setEnergy(int energy) {
         this.energy = Math.min(energy, maxEnergy());
     }
+}
 
     
 

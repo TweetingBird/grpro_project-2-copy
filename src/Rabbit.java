@@ -6,8 +6,6 @@ import java.util.Map;
 import java.util.Random;
 
 import itumulator.executable.DisplayInformation;
-import itumulator.executable.DynamicDisplayInformationProvider;
-import itumulator.simulator.Actor;
 import itumulator.world.Location;
 import itumulator.world.World;
 
@@ -227,7 +225,7 @@ public class Rabbit extends Animal {
     }
 
     @Override
-    private void die(World world) {
+    protected void die(World world) {
         if (burrow != null) {
             burrow.removeRabbit(this);
             burrow = null;
