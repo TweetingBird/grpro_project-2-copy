@@ -23,6 +23,12 @@ public abstract int maxEnergy();
 protected void consumeEnergy(int amount) {
         energy = energy - amount;
     }
-  
+    
+protected void wander(World world, Location here) {
+        List<Location> free = new ArrayList<>(world.getEmptySurroundingTiles(here));
+        if (!free.isEmpty()) {
+            world.move(this, free.get(r.nextInt(free.size())));
+        }
+    }
 
   
