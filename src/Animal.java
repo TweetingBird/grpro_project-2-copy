@@ -22,7 +22,8 @@ public abstract class Animal implements Actor, DynamicDisplayInformationProvider
 
     protected void IncrementAge {
         age+;
-        
+        energy = Math.min(energy, maxEnergy());
+    }
         
     protected void consumeEnergy(int amount) {
         energy = energy - amount;
