@@ -28,7 +28,7 @@ import itumulator.world.World;
  *   kortet (remove, ikke delete), så den sover usynligt. Næste morgen dukker den op ved hullet.
  * - Kun én handling pr. act-kald, så bevægelserne kan ses i brugerfladen.
  */
-public class Rabbit implements Actor, DynamicDisplayInformationProvider {
+public class Rabbit extends Animal {
     public static final int MAX_AGE = 200;
     public static final int ADULT_AGE = 40;
     public static final int MAX_ENERGY = 100;
@@ -41,9 +41,6 @@ public class Rabbit implements Actor, DynamicDisplayInformationProvider {
     /** Antal dagtrin til sidst på dagen, hvor kaninerne søger mod deres hul. */
     public static final int EVENING_LENGTH = 3;
 
-    private final Random r;
-    private int age;
-    private int energy;
     private Burrow burrow; // null indtil kaninen har et hul
     private boolean inBurrow; // true når kaninen sover i sit hul (fjernet fra kortet)
 
@@ -52,22 +49,18 @@ public class Rabbit implements Actor, DynamicDisplayInformationProvider {
     }
 
     public Rabbit(int age, Random r) {
-        this.age = age;
-        this.r = r;
-        this.energy = maxEnergy();
+        super(age,r);
     }
 
     // ---------------------------------------------------------------- act
 
     @Override
     public void act(World world) {
-        age++;
+        IncrementAge(); // kalder metoden fra superklassen.
         if (age > MAX_AGE) {
             die(world);
             return;
         }
-        energy = Math.min(energy, maxEnergy());
-
         if (inBurrow) {
             if (world.isDay()) {
                 wakeUp(world);
@@ -75,7 +68,7 @@ public class Rabbit implements Actor, DynamicDisplayInformationProvider {
             return;
         }
 
-        energy--;
+        consumeEnergy(1); //kalder metoden fra superklassen.
         if (energy <= 0) {
             die(world);
             return;
@@ -143,13 +136,6 @@ public class Rabbit implements Actor, DynamicDisplayInformationProvider {
     }
 
     /** Flytter til et tilfældigt tomt nabofelt, hvis der er et. */
-    private void wander(World world, Location here) {
-        List<Location> free = new ArrayList<>(world.getEmptySurroundingTiles(here));
-        if (!free.isEmpty()) {
-            world.move(this, free.get(r.nextInt(free.size())));
-        }
-    }
-
     // ---------------------------------------------------------------- aften/nat
 
     private void goHome(World world) {
@@ -221,33 +207,6 @@ public class Rabbit implements Actor, DynamicDisplayInformationProvider {
         return best;
     }
 
-    /** Går ét skridt mod målet; er der intet tomt felt tættere på, flyttes tilfældigt (undgår deadlock). */
-    private void stepToward(World world, Location here, Location target) {
-        List<Location> free = new ArrayList<>(world.getEmptySurroundingTiles(here));
-        if (free.isEmpty()) {
-            return;
-        }
-        int best = distance(here, target);
-        List<Location> closer = new ArrayList<>();
-        for (Location l : free) {
-            int d = distance(l, target);
-            if (d < best) {
-                best = d;
-                closer.clear();
-            }
-            if (d == best && d < distance(here, target)) {
-                closer.add(l);
-            }
-        }
-        List<Location> options = closer.isEmpty() ? free : closer;
-        world.move(this, options.get(r.nextInt(options.size())));
-    }
-
-    /** Afstand målt i skridt (kaniner kan gå diagonalt). */
-    private static int distance(Location a, Location b) {
-        return Math.max(Math.abs(a.getX() - b.getX()), Math.abs(a.getY() - b.getY()));
-    }
-
     /** Om morgenen dukker kaninen op ved hullet - eller et tomt nabofelt, hvis hullet er optaget. */
     private void wakeUp(World world) {
         Location home = world.getLocation(burrow);
@@ -267,31 +226,21 @@ public class Rabbit implements Actor, DynamicDisplayInformationProvider {
         inBurrow = false;
     }
 
+    @Override
     private void die(World world) {
         if (burrow != null) {
             burrow.removeRabbit(this);
             burrow = null;
         }
-        world.delete(this); // virker både på og af kortet
+        super.die(world); // Kalder world.delete(this) i Animal
     }
 
     // ---------------------------------------------------------------- tilstand
 
     /** K1-2d: jo ældre kaninen er, jo mindre energi kan den have. */
+    @Override
     public int maxEnergy() {
         return MAX_ENERGY - (MAX_ENERGY - MIN_MAX_ENERGY) * Math.min(age, MAX_AGE) / MAX_AGE;
-    }
-
-    public int getAge() {
-        return age;
-    }
-
-    public int getEnergy() {
-        return energy;
-    }
-
-    public void setEnergy(int energy) {
-        this.energy = Math.min(energy, maxEnergy());
     }
 
     public Burrow getBurrow() {
