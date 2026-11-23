@@ -52,7 +52,9 @@ public abstract class Animal implements Actor, DynamicDisplayInformationProvider
         world.move(this, options.get(r.nextInt(options.size())));
     }
 
-    
+    protected static int distance(Location a, Location b) {
+        return Math.max(Math.abs(a.getX() - b.getX()), Math.abs(a.getY() - b.getY()));
+    }
     
     protected void die(World world) {
         world.delete(this);
