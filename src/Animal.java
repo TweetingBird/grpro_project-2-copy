@@ -12,7 +12,7 @@ public abstract class Animal implements Actor, DynamicDisplayInformationProvider
     protected int age;
     protected int energy;
 
-    public Animal(int age, Random r) {
+public Animal(int age, Random r) {
         this.age = age;
         this.r = r;
         this.energy = maxEnergy();
