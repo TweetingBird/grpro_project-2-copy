@@ -16,4 +16,4 @@ public static final int ENERGY_PER_MEAT = 60;
 public static final double LEAVE_TERRITORY_CHANCE = 0.05;
 
 
-}
+}   
