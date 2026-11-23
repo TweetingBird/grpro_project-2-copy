@@ -18,9 +18,9 @@ public abstract class Animal implements Actor, DynamicDisplayInformationProvider
         this.energy = maxEnergy();
     }
   
-  public abstract int maxEnergy();
+public abstract int maxEnergy();
 
-  protected void consumeEnergy(int amount) {
+protected void consumeEnergy(int amount) {
         energy = energy - amount;
     }
   
