@@ -37,7 +37,7 @@ public class SimulationSetup {
     public record Entry(String type, int min, int max) {
     }
 
-    private static final Set<String> TYPES = Set.of("rabbit", "grass", "burrow");
+    private static final Set<String> TYPES = Set.of("rabbit", "grass", "burrow","wolf");
 
     private final int size;
     private final List<Entry> entries;
