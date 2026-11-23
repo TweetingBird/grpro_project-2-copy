@@ -1,0 +1,117 @@
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.List;
+import java.util.Random;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import itumulator.world.Location;
+import itumulator.world.World;
+
+/** Tests for K2-1a (placering fra input-fil) og K2-1b (ulve kan dø). */
+public class WolfTest {
+    World w;
+
+    @BeforeEach
+    public void setUp() {
+        w = new World(5);
+    }
+
+    private static long countWolves(World world) {
+        return world.getEntities().keySet().stream().filter(o -> o instanceof Wolf).count();
+    }
+
+    // ---------------------------------------------------------------- K2-1a
+
+    @Test
+    public void wolfFromFileIsPlacedOnTheMap() {
+        SimulationSetup setup = SimulationSetup.parse(List.of("10", "wolf 3"));
+        World world = new World(setup.getSize());
+        setup.populate(world, new Random(1));
+
+        assertEquals(3, countWolves(world));
+    }
+
+    @Test
+    public void wolfRangeGivesCountWithinRange() {
+        SimulationSetup setup = SimulationSetup.parse(List.of("10", "wolf 2-4"));
+        World world = new World(setup.getSize());
+        setup.populate(world, new Random(1));
+
+        long wolves = countWolves(world);
+        assertTrue(wolves >= 2 && wolves <= 4);
+    }
+
+    @Test
+    public void wolvesAreBlockingAndDoNotShareTiles() {
+        SimulationSetup setup = SimulationSetup.parse(List.of("3", "wolf 9"));
+        World world = new World(setup.getSize());
+        setup.populate(world, new Random(1));
+
+        assertEquals(9, countWolves(world)); // alle ni felter fyldt, ingen deler felt
+    }
+
+    @Test
+    public void tooManyWolvesGivesError() {
+        SimulationSetup setup = SimulationSetup.parse(List.of("2", "wolf 5"));
+        World world = new World(setup.getSize());
+
+        assertThrows(IllegalStateException.class, () -> setup.populate(world, new Random(1)));
+    }
+
+    // ---------------------------------------------------------------- K2-1b
+
+    @Test
+    public void wolfDiesAtZeroEnergyAndIsRemovedFromWorld() {
+        Wolf wolf = new Wolf(0, new Random(1));
+        Location l = new Location(2, 2);
+        w.setTile(l, wolf);
+        w.setCurrentLocation(l);
+        wolf.setEnergy(1);
+
+        wolf.act(w);
+
+        assertFalse(w.contains(wolf));
+    }
+
+    @Test
+    public void wolfDiesOfOldAge() {
+        Wolf wolf = new Wolf(Wolf.MAX_AGE, new Random(1));
+        Location l = new Location(2, 2);
+        w.setTile(l, wolf);
+        w.setCurrentLocation(l);
+
+        wolf.act(w); // alder bliver MAX_AGE + 1
+
+        assertFalse(w.contains(wolf));
+    }
+
+    @Test
+    public void healthyWolfSurvivesAStepAndLosesEnergy() {
+        Wolf wolf = new Wolf(0, new Random(1));
+        Location l = new Location(2, 2);
+        w.setTile(l, wolf);
+        w.setCurrentLocation(l);
+        int before = wolf.getEnergy();
+
+        wolf.act(w);
+
+        assertTrue(w.contains(wolf));
+        assertEquals(before - 1, wolf.getEnergy());
+        assertEquals(1, wolf.getAge());
+    }
+
+    @Test
+    public void wolfDoesNotLiveForever() {
+        Wolf wolf = new Wolf(0, new Random(1));
+        w.setTile(new Location(2, 2), wolf);
+
+        for (int i = 0; i < 2 * Wolf.MAX_AGE && w.contains(wolf); i++) {
+            w.setCurrentLocation(w.getLocation(wolf));
+            wolf.act(w);
+        }
+
+        assertFalse(w.contains(wolf));
+    }
+}

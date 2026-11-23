@@ -24,7 +24,7 @@ import itumulator.world.World;
  * </pre>
  *
  * N er verdenens størrelse. Efter typen står enten et præcist antal eller et interval (min-max),
- * hvor et tilfældigt antal i intervallet tilføjes. Kendte typer: rabbit, grass, burrow.
+ * hvor et tilfældigt antal i intervallet tilføjes. Kendte typer: rabbit, grass, burrow, wolf.
  * Tomme linjer ignoreres.
  *
  * Indlæsningen sker i to trin, fordi størrelsen skal kendes, før World/Program kan oprettes:
@@ -149,6 +149,7 @@ public class SimulationSetup {
             case "rabbit" -> new Rabbit(r.nextInt(2 * Rabbit.ADULT_AGE), r);
             case "grass" -> new Grass(r);
             case "burrow" -> new Burrow();
+            case "wolf" -> new Wolf(0, r);
             default -> throw new IllegalArgumentException("Ukendt type '" + type + "'.");
         };
     }

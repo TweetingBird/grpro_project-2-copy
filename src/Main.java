@@ -9,10 +9,10 @@ import itumulator.executable.Program;
 import itumulator.world.World;
 
 public class Main {
-    private static final String DEFAULT_FILE = "data/t1-2cde.txt";
+    private static final String DEFAULT_FILE = "data/t2-2a.txt";
 
     /**
-     * Brug: Main [inputfil] - fx "data/t1-2fg.txt". Uden argument bruges {@value #DEFAULT_FILE}.
+     * Brug: Main [inputfil] - fx "data/t2-3a.txt". Uden argument bruges {@value #DEFAULT_FILE}.
      * Kør programmet fra projektmappen, så filer og billeder (resources) kan findes.
      */
     public static void main(String[] args) throws IOException {
