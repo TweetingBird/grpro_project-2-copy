@@ -12,23 +12,25 @@ public abstract class Animal implements Actor, DynamicDisplayInformationProvider
     protected int age;
     protected int energy;
 
-public Animal(int age, Random r) {
+    public Animal(int age, Random r) {
         this.age = age;
         this.r = r;
         this.energy = maxEnergy();
     }
   
-public abstract int maxEnergy();
+    public abstract int maxEnergy();
 
-protected void consumeEnergy(int amount) {
+    protected void consumeEnergy(int amount) {
         energy = energy - amount;
     }
     
-protected void wander(World world, Location here) {
+    protected void wander(World world, Location here) {
         List<Location> free = new ArrayList<>(world.getEmptySurroundingTiles(here));
         if (!free.isEmpty()) {
             world.move(this, free.get(r.nextInt(free.size())));
         }
     }
+
+    
 
   
