@@ -10,10 +10,134 @@ import itumulator.world.World;
 
 public class Bear extends Animal {
 
-public static final int MAX_ENERGY = 200;
-public static final int TERRITORY_RADIUS = 5;
-public static final int ENERGY_PER_MEAT = 60;
-public static final double LEAVE_TERRITORY_CHANCE = 0.05;
+private static final int MAX_ENERGY = 200;
+// radius (i antal skridt) omkring territoriecentrum. (de holder sig inden for).
+private static final int TERRITORY_RADIUS = 5;
+// Energi bjørnen for ved at dræbe og spise et andet dyr.
+private static final int ENERGY_PER_MEAT = 60;
+// sandsynligheden for at bjørnen tager et skridt udenfor sit territorium.
+private static final double LEAVE_TERRITORY_CHANCE = 0.05;
 
+private final Location territoryCenter;
 
+// opretter en bjørn med et givet territoriecentrum.
+public Bear(Random r, Location territoryCenter) {
+    super(0, r);
+    this.territoryCenter = territoryCenter;
 }
+
+// simulation for bjørnen.
+@Override 
+public void act(World world) {
+    IncrementAge();
+    consumeEnergy(1);
+    if (energy < 0) {
+        energy = 0;
+    }
+
+    Location here = world.getLocation(this);
+    // angriber og spiser et dyr på nabofelt(k2-4b).
+    if (energy < maxEnergy() && huntAdjacent(world, here)) {
+        return;
+    }
+    // holder sig inden for territoriet (sjældent udenfor - k2-5a):
+    if (!isWithinTerritory(here) && r.nextDouble() >= LEAVE_TERRITORY_CHANCE) {
+        stepToward(world, here, territoryCenter);
+        return;
+    }
+    // søger efter nærmeste byttedyr I territoriet.
+    if (energy < maxEnergy()) {
+        Location foodTarget = findNearestFoodInTerritory(world, here);
+        if (foodTarget != null) {
+            stepToward(world, here, foodTarget);
+            return;
+        }
+    }
+    // vandrer randomly rund inden for territoriet.
+    wanderInTerritory(world, here);
+}
+// Leder efter et dyr på et af nabofelterne, dræber det og giver bjørnen energi (K2-4b).
+private boolean huntAdjacent(World world, Location here) {
+    List<Animal> prey = new ArrayList<>();
+    for(Location l : world.getSurroundingTiles(here)) {
+        Object tileObj = world.getTile(l);
+        // HUSK at tilføje wolf med oscar i morgen her.
+        if (tileObj instanceof Rabbit) {
+            prey.add((Animal) tileObj);
+        }
+    }
+    if (prey.isEmpty()) {
+        return false;
+    }
+
+Animal victim = prey.get(r.nextInt(prey.size()));
+Location victimLoc = world.getLocation(victim);
+victim.die(world);
+energy = Math.min(maxEnergy(), energy + ENERGY_PER_MEAT);
+if (world.isTileEmpty(victimLoc)) {
+    world.move(this, victimLoc);
+}
+return true;
+}
+
+// Klassen under finder det nærmeste mad kilde inden for bjørnens terr itorium.
+private Location findNearestFoodInTerritory(World world, Location here) {
+    Location bestTarget = null;
+    int bestDistance = Integer.MAX_VALUE;
+
+    for (Map.Entry<Object, Location> entry : world.getEntities().entrySet()) {
+        Object obt = entry.getKey();
+        Location loc = entry.getValue();
+        // icl idk what this part does.
+        if (loc == null || !isWithinTerritory(loc)) {
+            continue;
+        }
+        // HUSK at tilføje world of berry her i morgen.
+        boolean isPrey = (obt instanceof Rabbit);
+
+        if(isPrey) {
+            int d = distance(here, loc);
+            if (d < bestDistance) {
+                bestDistance = d;
+                bestTarget = loc;
+            }
+        }
+    }
+    return bestTarget;
+}
+
+// For bjørnen til at gå til et tilfældigt ledigt nabofelt indenfor territoriet.
+private void wanderInTerritory(World world, Location here) {
+    List<Location> free = new ArrayList<>(world.getEmptySurroundingTiles(here));
+    if (free.isEmpty()) {
+        return;
+    }
+    List<Location> inside = new ArrayList<>();
+    for (Location l : free) {
+        if (isWithinTerritory(l)) {
+            inside.add(l);
+        }
+    }
+    List<Location> choices = inside.isEmpty() ? free : inside;
+    world.move(this,choices.get(r.nextInt(choices.size())));
+}
+// tjekker om en placering ligger indenfor bjørnens territorium(K2-5a).
+
+public boolean isWithinTerritory(Location loc) {
+        return distance(loc, territoryCenter) <= TERRITORY_RADIUS;
+    }
+
+public Location getTerritoryCenter() {
+        return territoryCenter;
+    }
+
+public int maxEnergy() {
+        return MAX_ENERGY;
+    }
+
+
+public DisplayInformation getInformation() {
+        return new DisplayInformation(Color.darkGray, "bear");
+    }
+}
+
