@@ -89,6 +89,4 @@ public abstract class Animal implements Actor, DynamicDisplayInformationProvider
         this.energy = Math.min(energy, maxEnergy());
     }
 }
-    
 
-  

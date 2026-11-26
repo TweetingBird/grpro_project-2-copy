@@ -92,7 +92,7 @@ private Location findNearestFoodInTerritory(World world, Location here) {
         if (loc == null || !isWithinTerritory(loc)) {
             continue;
         }
-        // HUSK at tilføje world of berry her i morgen.
+        // HUSK at tilføje wolf og berry her i morgen.
         boolean isPrey = (obt instanceof Rabbit);
 
         if(isPrey) {
