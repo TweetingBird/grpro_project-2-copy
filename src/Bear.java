@@ -36,6 +36,13 @@ public void act(World world) {
     }
 
     Location here = world.getLocation(this);
+    
+    // Spiser bær på nuværende felt, hvis bjørnen er sulten og busken har modne bær (K2-6a).
+    if (energy < maxEnergy() && world.getNonBlocking(here) instanceof BerryBush bush && bush.hasBerries()) {
+            energy = Math.min(maxEnergy(), energy + bush.harvestBerries());
+            return;
+        }
+
     // angriber og spiser et dyr på nabofelt(k2-4b).
     if (energy < maxEnergy() && huntAdjacent(world, here)) {
         return;
