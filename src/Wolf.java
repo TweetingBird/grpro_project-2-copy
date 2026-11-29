@@ -1,5 +1,6 @@
 import java.awt.Color;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
 
@@ -8,27 +9,19 @@ import itumulator.world.Location;
 import itumulator.world.World;
 
 /**
- * K2-1: Ulv. En ulv er blokerende (den fylder et helt felt) og placeres på kortet ud fra input-filen (K2-1a).
- * Fælles dyreadfærd (alder, energi, bevægelse, død) arves fra {@link Animal}.
- *
- * K2-1b: En ulv dør af alderdom efter MAX_AGE trin, eller når energien er opbrugt (1 energi pr. trin).
- * Når den dør, slettes den fra verdenen.
- *
- * K2-1c: En sulten ulv jager andre dyr. Står et byttedyr på et nabofelt, dræber og spiser ulven det
- * og får energi. Ellers går den mod det nærmeste byttedyr inden for {@link #VISION} felter.
- * Hvilke dyr der er bytte, bestemmes af {@link #isPrey(Object)}: ikke andre ulve (de kæmper i stedet, K2-3a)
- * og ikke bjørne (en enkelt ulv kan ikke dræbe en bjørn, jf. KF2-4).
- *
- * Flok (K2-2a) og hule (K2-3a) tilføjes senere. Uden bytte i nærheden vandrer ulven rundt.
+ * Ulv (K2-1, K2-2). Placeres ud fra input-filen og dør af alderdom eller sult.
+ * Hvert trin: spis bytte på et nabofelt; ellers gå mod flokken, hvis den er mere end {@link #PACK_RADIUS} væk;
+ * ellers gå mod bytte inden for {@link #VISION}; ellers vandr rundt nær flokken.
+ * Ulve fra samme linje i input-filen er i samme {@link WolfPack}.
  */
 public class Wolf extends Animal {
-    public static final int MAX_ENERGY = 100; // Er 100 energy nok?
-    /** Alder i simulationstrin, hvor ulven dør af alderdom. */
+    public static final int MAX_ENERGY = 100;
     public static final int MAX_AGE = 300;
-    /** Energi ulven får ved at spise et byttedyr. */
     public static final int ENERGY_PER_PREY = 40;
     /** Hvor mange felter væk ulven kan se bytte. */
     public static final int VISION = 3;
+    /** Hvor langt en ulv må være fra flokkens midtpunkt, før den søger tilbage. */
+    public static final int PACK_RADIUS = 2;
     private WolfPack pack;
 
     public Wolf() {
@@ -49,102 +42,87 @@ public class Wolf extends Animal {
         if (!world.isOnTile(this)) {
             return;
         }
-
         IncrementAge();
-        if (age > MAX_AGE) {
-            die(world);
-            return;
-        }
-
         consumeEnergy(1);
-        if (energy <= 0) {
+        if (age > MAX_AGE || energy <= 0) {
             die(world);
             return;
         }
 
         Location here = world.getLocation(this);
-        if (energy < maxEnergy() && hunt(world, here)) {
-            return;
-        }
-
-        wander(world, here);
-    }
-
-    /**
-     * K2-1c: Spiser et byttedyr på et nabofelt, eller tager ét skridt mod det nærmeste bytte inden for synsvidden.
-     *
-     * @return true hvis ulven brugte sin handling på jagten (spiste eller flyttede sig mod bytte)
-     */
-    private boolean hunt(World world, Location here) {
+        boolean hungry = energy < maxEnergy();
         List<Animal> adjacent = preyAround(world, here, 1);
-        if (!adjacent.isEmpty()) {
+        Location center = packCenter(world);
+        Location prey = nearestPrey(world, here);
+
+        if (hungry && !adjacent.isEmpty()) {
             eat(world, adjacent.get(r.nextInt(adjacent.size())));
-            return true;
+        } else if (center != null && distance(here, center) > PACK_RADIUS) {
+            stepToward(world, here, center);
+        } else if (hungry && prey != null) {
+            stepToward(world, here, prey);
+        } else {
+            wanderNearPack(world, here, center);
         }
-
-        Location target = nearestPrey(world, here);
-        if (target == null) {
-            return false;
-        }
-        stepToward(world, here, target);
-        return true;
     }
 
-    /** Dræber og spiser byttet, og rykker ind på dets felt, hvis det er ledigt. */
+    /** Gennemsnitlig placering af de andre flokmedlemmer på kortet, eller null. */
+    Location packCenter(World world) {
+        if (pack == null) {
+            return null;
+        }
+        List<Location> mates = pack.getWolves().stream()
+                .filter(m -> m != this && world.contains(m) && world.isOnTile(m))
+                .map(world::getLocation).toList();
+        if (mates.isEmpty()) {
+            return null;
+        }
+        int x = Math.round((float) mates.stream().mapToInt(Location::getX).sum() / mates.size());
+        int y = Math.round((float) mates.stream().mapToInt(Location::getY).sum() / mates.size());
+        return new Location(x, y);
+    }
+
+    /** Vandrer til et ledigt nabofelt, helst et der er højst {@link #PACK_RADIUS} fra flokken. */
+    private void wanderNearPack(World world, Location here, Location center) {
+        List<Location> free = new ArrayList<>(world.getEmptySurroundingTiles(here));
+        List<Location> near = center == null ? List.of()
+                : free.stream().filter(l -> distance(l, center) <= PACK_RADIUS).toList();
+        List<Location> choices = near.isEmpty() ? free : near;
+        if (!choices.isEmpty()) {
+            world.move(this, choices.get(r.nextInt(choices.size())));
+        }
+    }
+
+    /** Dræber byttet (via die, så fx en kanin også fjernes fra sit hul) og rykker ind på dets felt. */
     private void eat(World world, Animal victim) {
-        Location victimLocation = world.getLocation(victim);
-        victim.die(world); // die (ikke world.delete), så fx en kanin også fjernes fra sit hul
+        Location l = world.getLocation(victim);
+        victim.die(world);
         energy = Math.min(maxEnergy(), energy + ENERGY_PER_PREY);
-
-        if (world.isTileEmpty(victimLocation)) {
-            world.move(this, victimLocation);
+        if (world.isTileEmpty(l)) {
+            world.move(this, l);
         }
     }
 
-    /** Alle byttedyr inden for radius felter. */
     private List<Animal> preyAround(World world, Location here, int radius) {
-        List<Animal> prey = new ArrayList<>();
-        for (Location location : world.getSurroundingTiles(here, radius)) {
-            if (isPrey(world.getTile(location))) {
-                prey.add((Animal) world.getTile(location));
-            }
-        }
-        return prey;
+        return world.getSurroundingTiles(here, radius).stream()
+                .map(world::getTile).filter(this::isPrey).map(o -> (Animal) o).toList();
     }
 
-    /** Placeringen af det nærmeste byttedyr inden for {@link #VISION}, eller null. */
     private Location nearestPrey(World world, Location here) {
-        Location best = null;
-        int bestDistance = Integer.MAX_VALUE;
-        for (Animal prey : preyAround(world, here, VISION)) {
-            Location l = world.getLocation(prey);
-            int d = distance(here, l);
-            if (d < bestDistance) {
-                bestDistance = d;
-                best = l;
-            }
-        }
-        return best;
+        return preyAround(world, here, VISION).stream().map(world::getLocation)
+                .min(Comparator.comparingInt(l -> distance(here, l))).orElse(null);
     }
 
-    /**
-     * Om et objekt er et dyr, ulven jager. Alle dyr undtagen ulve og bjørne.
-     * Nye dyrearter bliver automatisk bytte, når de arver fra {@link Animal}.
-     */
+    /** Alle dyr er bytte undtagen ulve (de kæmper, K2-3a) og bjørne (kræver en hel flok, KF2-4). */
     public boolean isPrey(Object o) {
         return o instanceof Animal && !(o instanceof Wolf) && !(o instanceof Bear);
     }
 
     public void joinPack(WolfPack newPack) {
-        if (pack == newPack) {
-            return;
-        }
-        
         if (pack != null) {
             pack.removeWolf(this);
         }
         pack = newPack;
-
         if (pack != null) {
             pack.addWolf(this);
         }
@@ -156,11 +134,7 @@ public class Wolf extends Animal {
 
     @Override
     protected void die(World world) {
-        if (pack != null) {
-            pack.removeWolf(this);
-            pack = null;
-        }
-
+        joinPack(null);
         super.die(world);
     }
 

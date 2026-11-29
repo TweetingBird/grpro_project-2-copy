@@ -128,6 +128,7 @@ public class SimulationSetup {
     /**
      * Placerer elementerne fra filen tilfældigt i verdenen. Blokerende elementer (kaniner) placeres på felter
      * uden blokerende element, ikke-blokerende (græs, huller) på felter uden ikke-blokerende element.
+     * K2-2a: Alle ulve fra samme linje i filen kommer i samme flok. To linjer med ulve giver to flokke.
      *
      * @throws IllegalStateException hvis der ikke er plads til alle elementerne.
      */
@@ -138,8 +139,13 @@ public class SimulationSetup {
         }
         for (Entry e : entries) {
             int count = e.min() + r.nextInt(e.max() - e.min() + 1);
+            WolfPack pack = e.type().equals("wolf") ? new WolfPack() : null;
             for (int i = 0; i < count; i++) {
-                place(world, create(e.type(), r), e.type(), r);
+                Object o = create(e.type(), r);
+                if (o instanceof Wolf wolf) {
+                    wolf.joinPack(pack);
+                }
+                place(world, o, e.type(), r);
             }
         }
     }
