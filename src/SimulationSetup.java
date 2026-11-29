@@ -155,7 +155,7 @@ public class SimulationSetup {
             case "rabbit" -> new Rabbit(r.nextInt(2 * Rabbit.ADULT_AGE), r);
             case "grass" -> new Grass(r);
             case "burrow" -> new Burrow();
-            case "wolf" -> new Wolf(0, r);
+            case "wolf" -> new Wolf(Wolf.ADULT_AGE, r); // voksne, så flokken kan formere sig (K2-3a)
             default -> throw new IllegalArgumentException("Ukendt type '" + type + "'.");
         };
     }

@@ -28,7 +28,7 @@ public class Main {
 
         // Rabbit bestemmer selv sit billede (DynamicDisplayInformationProvider).
         p.setDisplayInformation(Grass.class, new DisplayInformation(Color.green, "grass"));
-        p.setDisplayInformation(Burrow.class, new DisplayInformation(Color.orange, "hole"));
+        p.setDisplayInformation(Burrow.class, new DisplayInformation(Color.orange, "hole-small")); // ulvehulen bruger det store "hole"
 
         p.show(); // tryk på Run/Step i vinduet
     }

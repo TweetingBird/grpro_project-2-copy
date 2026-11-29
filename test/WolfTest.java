@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import itumulator.world.Location;
 import itumulator.world.World;
 
-/** Tests for K2-1a (placering), K2-1b (død), K2-1c (jagt) og K2-2a (flok). */
+/** Tests for K2-1a (placering), K2-1b (død), K2-1c (jagt), K2-2a (flok) og K2-3a (hule og kamp). */
 public class WolfTest {
 
     // ---------------------------------------------------------------- hjælpere
@@ -297,5 +297,164 @@ public class WolfTest {
             Location center = wolf.packCenter(w);
             assertTrue(dist(w.getLocation(wolf), center.getX(), center.getY()) <= Wolf.PACK_RADIUS + 1);
         }
+    }
+
+    // ---------------------------------------------------------------- K2-3a
+
+    /** Voksen ulv med fuld energi. */
+    private static Wolf adult(World world, int x, int y) {
+        Wolf wolf = new Wolf(Wolf.ADULT_AGE, new Random(x * 31 + y));
+        world.setTile(new Location(x, y), wolf);
+        world.setCurrentLocation(new Location(x, y));
+        return wolf;
+    }
+
+    /** Giver flokken en hule på (x, y). */
+    private static WolfDen den(World world, WolfPack pack, int x, int y) {
+        WolfDen den = new WolfDen();
+        world.setTile(new Location(x, y), den);
+        pack.setDen(den);
+        return den;
+    }
+
+    @Test
+    public void wolvesFromTheFileStartAsAdults() {
+        load("10", "wolf 3").getEntities().keySet().forEach(o -> {
+            if (o instanceof Wolf wolf) assertTrue(wolf.getAge() >= Wolf.ADULT_AGE);
+        });
+    }
+
+    @Test
+    public void packBuildsADenAtNight() {
+        World w = new World(5);
+        w.setNight();
+        Wolf wolf = wolf(w, 2, 2, 50);
+        WolfPack pack = pack(wolf);
+        wolf.act(w);
+        assertNotNull(pack.getDen());
+        assertEquals(new Location(2, 2), w.getLocation(pack.getDen()));
+    }
+
+    @Test
+    public void wolfDigsAwayGrassToBuildDen() {
+        World w = new World(5);
+        w.setNight();
+        Grass grass = new Grass();
+        w.setTile(new Location(2, 2), grass);
+        Wolf wolf = wolf(w, 2, 2, 50);
+        WolfPack pack = pack(wolf);
+        wolf.act(w);
+        assertFalse(w.contains(grass));
+        assertNotNull(pack.getDen());
+    }
+
+    @Test
+    public void denIsNotBuiltOnARabbitBurrow() {
+        World w = new World(5);
+        w.setNight();
+        Burrow burrow = new Burrow();
+        w.setTile(new Location(2, 2), burrow);
+        Wolf wolf = wolf(w, 2, 2, 50);
+        WolfPack pack = pack(wolf);
+        wolf.act(w);
+        assertNull(pack.getDen());
+        assertTrue(w.contains(burrow));
+    }
+
+    @Test
+    public void wolfGoesHomeToItsDenAtNight() {
+        World w = new World(10);
+        w.setNight();
+        Wolf wolf = wolf(w, 0, 0, 50);
+        den(w, pack(wolf), 5, 5);
+        wolf.act(w);
+        assertEquals(4, dist(w.getLocation(wolf), 5, 5));
+    }
+
+    @Test
+    public void wolfRestsAtItsDenAtNight() {
+        World w = new World(10);
+        w.setNight();
+        Wolf wolf = adult(w, 5, 6);
+        den(w, pack(wolf), 5, 5);
+        wolf.act(w);
+        assertEquals(new Location(5, 6), w.getLocation(wolf));
+        assertEquals("wolf-sleeping", wolf.getInformation().getImageKey());
+    }
+
+    @Test
+    public void twoAdultsAtTheDenGetAPupInTheSamePack() {
+        World w = new World(10);
+        w.setNight();
+        Wolf mother = adult(w, 5, 5);
+        Wolf father = adult(w, 5, 6);
+        WolfPack pack = pack(mother, father);
+        den(w, pack, 5, 5);
+
+        for (int i = 0; i < 200 && pack.getWolves().size() == 2; i++) {
+            mother.setEnergy(Wolf.MAX_ENERGY);
+            w.setCurrentLocation(w.getLocation(mother));
+            mother.act(w);
+        }
+
+        assertEquals(3, pack.getWolves().size());
+        Wolf pup = pack.getWolves().stream().filter(x -> x != mother && x != father).findFirst().orElseThrow();
+        assertEquals(0, pup.getAge());
+        assertTrue(dist(w.getLocation(pup), 5, 5) <= 1);
+        assertEquals("wolf-small", pup.getInformation().getImageKey());
+    }
+
+    @Test
+    public void youngWolvesDoNotReproduce() {
+        World w = new World(10);
+        w.setNight();
+        Wolf a = wolf(w, 5, 5, Wolf.MAX_ENERGY);
+        Wolf b = wolf(w, 5, 6, Wolf.MAX_ENERGY);
+        WolfPack pack = pack(a, b);
+        den(w, pack, 5, 5);
+        for (int i = 0; i < 100; i++) {
+            a.setEnergy(Wolf.MAX_ENERGY);
+            w.setCurrentLocation(w.getLocation(a));
+            a.act(w);
+        }
+        assertEquals(2, pack.getWolves().size());
+    }
+
+    @Test
+    public void wolvesFromDifferentPacksFight() {
+        World w = new World(5);
+        Wolf a = wolf(w, 2, 2, 50);
+        Wolf b = wolf(w, 2, 3, 50);
+        pack(a);
+        pack(b);
+        w.setCurrentLocation(new Location(2, 2));
+        a.act(w);
+        assertEquals(50 - Wolf.FIGHT_DAMAGE, b.getEnergy());
+        assertEquals(50 - 1 - Wolf.FIGHT_COST, a.getEnergy());
+    }
+
+    @Test
+    public void aWolfCanBeKilledInAFight() {
+        World w = new World(5);
+        Wolf a = wolf(w, 2, 2, 50);
+        Wolf b = wolf(w, 2, 3, Wolf.FIGHT_DAMAGE);
+        pack(a);
+        WolfPack enemies = pack(b);
+        w.setCurrentLocation(new Location(2, 2));
+        a.act(w);
+        assertFalse(w.contains(b));
+        assertFalse(enemies.getWolves().contains(b));
+    }
+
+    @Test
+    public void wolvesInTheSamePackDoNotFight() {
+        World w = new World(5);
+        Wolf a = wolf(w, 2, 2, 50);
+        Wolf b = wolf(w, 2, 3, 50);
+        pack(a, b);
+        w.setCurrentLocation(new Location(2, 2));
+        a.act(w);
+        assertEquals(50, b.getEnergy());
+        assertEquals(49, a.getEnergy());
     }
 }
