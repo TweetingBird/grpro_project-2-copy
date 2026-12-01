@@ -24,6 +24,7 @@ import itumulator.world.World;
  *   graves på et felt uden græs/hul, da et felt kun rummer ét NonBlocking objekt.
  * - K1-2g: Om aftenen og natten går kaninen mod sit hul. Når den står på hullet, fjernes den fra
  *   kortet (remove, ikke delete), så den sover usynligt. Næste morgen dukker den op ved hullet.
+ * - Når en kanin dør, søger de andre mod et hul og gemmer sig dér en hel simulationsdag.
  * - Kun én handling pr. act-kald, så bevægelserne kan ses i brugerfladen.
  */
 public class Rabbit extends Animal {
@@ -41,6 +42,8 @@ public class Rabbit extends Animal {
 
     private Burrow burrow; // null indtil kaninen har et hul
     private boolean inBurrow; // true når kaninen sover i sit hul (fjernet fra kortet)
+    private boolean fleeing;
+    private int hideStepsRemaining;
 
     public Rabbit() {
         this(0, new Random());
@@ -60,7 +63,17 @@ public class Rabbit extends Animal {
             return;
         }
         if (inBurrow) {
-            if (world.isDay()) {
+            if (fleeing) {
+                if (hideStepsRemaining > 0) {
+                    hideStepsRemaining--;
+                }
+                if (hideStepsRemaining == 0) {
+                    wakeUp(world);
+                    if (!inBurrow) {
+                        fleeing = false;
+                    }
+                }
+            } else if (world.isDay()) {
                 wakeUp(world);
             }
             return;
@@ -72,7 +85,12 @@ public class Rabbit extends Animal {
             return;
         }
 
-        if (world.isNight() || isEvening(world)) {
+        if (fleeing) {
+            goHome(world);
+            if (inBurrow) {
+                hideStepsRemaining = World.getTotalDayDuration();
+            }
+        } else if (world.isNight() || isEvening(world)) {
             goHome(world);
         } else {
             doDaytime(world);
@@ -163,7 +181,7 @@ public class Rabbit extends Animal {
     private boolean chooseBurrow(World world, Location here) {
         Burrow nearest = nearestBurrow(world, here);
         boolean canDig = !world.containsNonBlocking(here);
-        if (nearest != null && (!canDig || r.nextDouble() < SHARE_BURROW_CHANCE)) {
+        if (nearest != null && (fleeing || !canDig || r.nextDouble() < SHARE_BURROW_CHANCE)) {
             joinBurrow(nearest);
             return false;
         }
@@ -230,7 +248,19 @@ public class Rabbit extends Animal {
             burrow.removeRabbit(this);
             burrow = null;
         }
+        for (Object entity : world.getEntities().keySet()) {
+            if (entity instanceof Rabbit rabbit && rabbit != this) {
+                rabbit.fleeFromRabbitDeath();
+            }
+        }
         super.die(world); // Kalder world.delete(this) i Animal
+    }
+
+    private void fleeFromRabbitDeath() {
+        fleeing = true;
+        if (inBurrow) {
+            hideStepsRemaining = World.getTotalDayDuration();
+        }
     }
 
     // ---------------------------------------------------------------- tilstand

@@ -368,6 +368,38 @@ public class RabbitTest {
     }
 
     @Test
+    public void rabbitshide() {
+        Burrow burrow = new Burrow();
+        Rabbit doomed = new Rabbit(0, new FixedRandom(0.99));
+        Rabbit survivor = new Rabbit(0, new FixedRandom(0.99));
+        w.setTile(new Location(2, 2), burrow);
+        w.setTile(new Location(0, 0), doomed);
+        w.setTile(new Location(2, 0), survivor);
+        survivor.joinBurrow(burrow);
+        doomed.setEnergy(1);
+
+        doomed.act(w);
+
+        for (int i = 0; i < 5 && !survivor.isInBurrow(); i++) {
+            w.step();
+            survivor.act(w);
+        }
+        assertTrue(survivor.isInBurrow());
+        int energyWhileHiding = survivor.getEnergy();
+
+        for (int i = 0; i < World.getTotalDayDuration() - 1; i++) {
+            w.step();
+            survivor.act(w);
+            assertTrue(survivor.isInBurrow());
+            assertEquals(energyWhileHiding, survivor.getEnergy());
+        }
+        w.step();
+        survivor.act(w);
+
+        assertFalse(survivor.isInBurrow());
+    }
+
+    @Test
     public void sleepingRabbitDiesOfOldAge() {
         Location l = new Location(2, 2);
         Burrow b = new Burrow();
