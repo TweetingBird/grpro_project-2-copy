@@ -1,4 +1,5 @@
 15
 grass 8-15
-rabbit 2-5
+rabbit 6
 wolf 3
+bear 2
