@@ -32,8 +32,11 @@ public class BearTest {
 
         bear.act(world);
 
+        // Afstand tælles diagonalt, så (11,4), (11,5) og (11,6) er alle ét skridt tættere på centrum,
+        // og bjørnen vælger tilfældigt mellem dem. Derfor tjekkes afstanden, ikke det præcise felt.
         Location newLoc = world.getLocation(bear);
-        assertEquals(new Location(11, 5), newLoc);
+        int distance = Math.max(Math.abs(newLoc.getX() - center.getX()), Math.abs(newLoc.getY() - center.getY()));
+        assertEquals(6, distance);
     }
 
     @Test

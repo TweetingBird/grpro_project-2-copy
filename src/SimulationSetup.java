@@ -8,9 +8,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Random;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import itumulator.world.Location;
-import itumulator.world.NonBlocking;
 import itumulator.world.World;
 
 /**
@@ -24,8 +25,9 @@ import itumulator.world.World;
  * </pre>
  *
  * N er verdenens størrelse. Efter typen står enten et præcist antal eller et interval (min-max),
- * hvor et tilfældigt antal i intervallet tilføjes. Kendte typer: rabbit, grass, burrow, wolf.
- * Tomme linjer ignoreres.
+ * hvor et tilfældigt antal i intervallet tilføjes. Kendte typer: rabbit, grass, burrow, wolf, bear, berry.
+ * Efter antallet kan der stå et koordinat {@code (x,y)}. For bjørne er det centrum af territoriet (K2-5a);
+ * uden koordinat bliver bjørnens tilfældige startplacering centrum. Store/små bogstaver og tomme linjer ignoreres.
  *
  * Indlæsningen sker i to trin, fordi størrelsen skal kendes, før World/Program kan oprettes:
  * {@link #load(Path)} / {@link #parse(List)} læser filen, og {@link #populate(World, Random)}
@@ -33,11 +35,19 @@ import itumulator.world.World;
  */
 public class SimulationSetup {
 
-    /** En linje i filen: en type og et interval for antallet (min == max for et præcist antal). */
-    public record Entry(String type, int min, int max) {
+    /**
+     * En linje i filen: en type, et interval for antallet (min == max for et præcist antal)
+     * og et valgfrit koordinat (null hvis linjen ikke har et).
+     */
+    public record Entry(String type, int min, int max, Location position) {
+        public Entry(String type, int min, int max) {
+            this(type, min, max, null);
+        }
     }
 
-    private static final Set<String> TYPES = Set.of("rabbit", "grass", "burrow","wolf");
+    private static final Set<String> TYPES = Set.of("rabbit", "grass", "burrow", "wolf", "bear", "berry");
+    /** type, antal og evt. "(x,y)" - fx "bear 1 (3,5)". */
+    private static final Pattern LINE = Pattern.compile("(\\S+)\\s+(\\S+)(?:\\s+\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*\\))?");
 
     private final int size;
     private final List<Entry> entries;
@@ -80,17 +90,28 @@ public class SimulationSetup {
                 continue;
             }
 
-            String[] parts = line.split("\\s+");
-            if (parts.length != 2) {
-                throw new IllegalArgumentException(
-                        "Linje " + lineNo + ": forventede 'type antal' eller 'type min-max', men fik '" + line + "'.");
+            Matcher m = LINE.matcher(line);
+            if (!m.matches()) {
+                throw new IllegalArgumentException("Linje " + lineNo
+                        + ": forventede 'type antal', 'type min-max' evt. efterfulgt af '(x,y)', men fik '" + line + "'.");
             }
-            String type = parts[0].toLowerCase(Locale.ROOT);
+            String type = m.group(1).toLowerCase(Locale.ROOT);
             if (!TYPES.contains(type)) {
-                throw new IllegalArgumentException("Linje " + lineNo + ": ukendt type '" + parts[0] + "'.");
+                throw new IllegalArgumentException("Linje " + lineNo + ": ukendt type '" + m.group(1) + "'.");
             }
 
-            String[] range = parts[1].split("-", -1);
+            Location position = null;
+            if (m.group(3) != null) {
+                int x = Integer.parseInt(m.group(3));
+                int y = Integer.parseInt(m.group(4));
+                if (x >= size || y >= size) {
+                    throw new IllegalArgumentException(
+                            "Linje " + lineNo + ": koordinatet (" + x + "," + y + ") ligger uden for verdenen.");
+                }
+                position = new Location(x, y);
+            }
+
+            String[] range = m.group(2).split("-", -1);
             int min;
             int max;
             if (range.length == 1) {
@@ -99,12 +120,12 @@ public class SimulationSetup {
                 min = parseNumber(range[0], lineNo);
                 max = parseNumber(range[1], lineNo);
             } else {
-                throw new IllegalArgumentException("Linje " + lineNo + ": ugyldigt antal '" + parts[1] + "'.");
+                throw new IllegalArgumentException("Linje " + lineNo + ": ugyldigt antal '" + m.group(2) + "'.");
             }
             if (min > max) {
                 throw new IllegalArgumentException("Linje " + lineNo + ": minimum er større end maksimum.");
             }
-            entries.add(new Entry(type, min, max));
+            entries.add(new Entry(type, min, max, position));
         }
 
         if (size < 0) {
@@ -129,6 +150,8 @@ public class SimulationSetup {
      * Placerer elementerne fra filen tilfældigt i verdenen. Blokerende elementer (kaniner) placeres på felter
      * uden blokerende element, ikke-blokerende (græs, huller) på felter uden ikke-blokerende element.
      * K2-2a: Alle ulve fra samme linje i filen kommer i samme flok. To linjer med ulve giver to flokke.
+     * Har linjen et koordinat, placeres elementet dér, hvis feltet er ledigt (ellers et tilfældigt sted).
+     * K2-5a: En bjørns territorium har centrum i linjens koordinat, eller i bjørnens startplacering.
      *
      * @throws IllegalStateException hvis der ikke er plads til alle elementerne.
      */
@@ -140,33 +163,49 @@ public class SimulationSetup {
         for (Entry e : entries) {
             int count = e.min() + r.nextInt(e.max() - e.min() + 1);
             WolfPack pack = e.type().equals("wolf") ? new WolfPack() : null;
+            boolean nonBlocking = isNonBlocking(e.type());
             for (int i = 0; i < count; i++) {
-                Object o = create(e.type(), r);
+                Location spot = freeLocation(world, nonBlocking, e.position(), e.type(), r);
+                Location center = e.position() != null ? e.position() : spot;
+                Object o = create(e.type(), center, r);
                 if (o instanceof Wolf wolf) {
                     wolf.joinPack(pack);
                 }
-                place(world, o, e.type(), r);
+                world.setTile(spot, o);
             }
         }
     }
 
-    private static Object create(String type, Random r) {
+    private static boolean isNonBlocking(String type) {
+        return type.equals("grass") || type.equals("burrow") || type.equals("berry");
+    }
+
+    /** center bruges kun af bjørne (centrum af territoriet). */
+    private static Object create(String type, Location center, Random r) {
         return switch (type) {
             case "rabbit" -> new Rabbit(r.nextInt(2 * Rabbit.ADULT_AGE), r);
             case "grass" -> new Grass(r);
             case "burrow" -> new Burrow();
             case "wolf" -> new Wolf(Wolf.ADULT_AGE, r); // voksne, så flokken kan formere sig (K2-3a)
+            case "bear" -> new Bear(r, center);
+            case "berry" -> new BerryBush();
             default -> throw new IllegalArgumentException("Ukendt type '" + type + "'.");
         };
     }
 
-    private void place(World world, Object o, String type, Random r) {
+    /**
+     * Et ledigt felt: det ønskede felt, hvis det er givet og ledigt, ellers et tilfældigt ledigt felt.
+     * Ikke-blokerende elementer kræver et felt uden ikke-blokerende element; blokerende et felt uden blokerende.
+     */
+    private Location freeLocation(World world, boolean nonBlocking, Location wanted, String type, Random r) {
+        if (wanted != null && isFree(world, wanted, nonBlocking)) {
+            return wanted;
+        }
         List<Location> candidates = new ArrayList<>();
         for (int x = 0; x < size; x++) {
             for (int y = 0; y < size; y++) {
                 Location l = new Location(x, y);
-                boolean free = (o instanceof NonBlocking) ? !world.containsNonBlocking(l) : world.isTileEmpty(l);
-                if (free) {
+                if (isFree(world, l, nonBlocking)) {
                     candidates.add(l);
                 }
             }
@@ -174,6 +213,10 @@ public class SimulationSetup {
         if (candidates.isEmpty()) {
             throw new IllegalStateException("Der er ikke plads til flere af typen '" + type + "' i verdenen.");
         }
-        world.setTile(candidates.get(r.nextInt(candidates.size())), o);
+        return candidates.get(r.nextInt(candidates.size()));
+    }
+
+    private static boolean isFree(World world, Location l, boolean nonBlocking) {
+        return nonBlocking ? !world.containsNonBlocking(l) : world.isTileEmpty(l);
     }
 }

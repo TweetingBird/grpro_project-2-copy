@@ -8,6 +8,7 @@ import java.util.Random;
 
 import org.junit.jupiter.api.Test;
 
+import itumulator.world.Location;
 import itumulator.world.World;
 
 public class SimulationSetupTest {
@@ -175,14 +176,75 @@ public class SimulationSetupTest {
             txtFiles = files.filter(p -> p.toString().endsWith(".txt")).toList();
         }
         for (Path f : txtFiles) {
-            SimulationSetup s;
-            try {
-                s = SimulationSetup.load(f);
-            } catch (IllegalArgumentException e) {
-                continue; // typen (fx bear/berry) hører til et senere krav
-            }
+            SimulationSetup s = assertDoesNotThrow(() -> SimulationSetup.load(f), f.toString());
             World w = new World(s.getSize());
             assertDoesNotThrow(() -> s.populate(w, new Random()), f.toString());
         }
+    }
+
+    // ------------------------------------------------ bjørne, bær og koordinater (K2-4a, K2-5a, K2-6a)
+
+    @Test
+    public void parsesOptionalCoordinate() {
+        SimulationSetup s = SimulationSetup.parse(List.of("7", "bear 1 (3,5)", "Bear 5", "berry 2-4 ( 1 , 2 )"));
+
+        assertEquals(new SimulationSetup.Entry("bear", 1, 1, new Location(3, 5)), s.getEntries().get(0));
+        assertEquals(new SimulationSetup.Entry("bear", 5, 5), s.getEntries().get(1));
+        assertEquals(new Location(1, 2), s.getEntries().get(2).position());
+    }
+
+    @Test
+    public void rejectsBadCoordinates() {
+        assertThrows(IllegalArgumentException.class, () -> SimulationSetup.parse(List.of("7", "bear 1 (7,0)")));
+        assertThrows(IllegalArgumentException.class, () -> SimulationSetup.parse(List.of("7", "bear 1 (3)")));
+        assertThrows(IllegalArgumentException.class, () -> SimulationSetup.parse(List.of("7", "bear 1 3,5")));
+    }
+
+    @Test
+    public void bearIsPlacedAtItsCoordinateWhichIsTheTerritoryCentre() {
+        SimulationSetup s = SimulationSetup.parse(List.of("7", "bear 1 (3,5)"));
+        World w = new World(7);
+        s.populate(w, new Random(1));
+
+        Bear bear = (Bear) w.getTile(new Location(3, 5));
+        assertEquals(new Location(3, 5), bear.getTerritoryCenter());
+    }
+
+    @Test
+    public void bearWithoutCoordinateGetsItsStartPlacementAsTerritoryCentre() {
+        SimulationSetup s = SimulationSetup.parse(List.of("10", "bear 3"));
+        World w = new World(10);
+        s.populate(w, new Random(1));
+
+        assertEquals(3, count(w, Bear.class));
+        for (Object o : w.getEntities().keySet()) {
+            if (o instanceof Bear bear) {
+                assertEquals(w.getLocation(bear), bear.getTerritoryCenter());
+            }
+        }
+    }
+
+    @Test
+    public void severalBearsOnOneCoordinateShareTheTerritoryButNotTheTile() {
+        SimulationSetup s = SimulationSetup.parse(List.of("10", "bear 2 (4,4)"));
+        World w = new World(10);
+        s.populate(w, new Random(1));
+
+        assertEquals(2, count(w, Bear.class));
+        for (Object o : w.getEntities().keySet()) {
+            if (o instanceof Bear bear) {
+                assertEquals(new Location(4, 4), bear.getTerritoryCenter());
+            }
+        }
+    }
+
+    @Test
+    public void berryBushesAreNonBlockingAndCanShareTilesWithAnimals() {
+        SimulationSetup s = SimulationSetup.parse(List.of("3", "berry 9", "rabbit 9"));
+        World w = new World(3);
+        s.populate(w, new Random(1));
+
+        assertEquals(9, count(w, BerryBush.class));
+        assertEquals(9, count(w, Rabbit.class));
     }
 }
