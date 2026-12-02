@@ -54,12 +54,15 @@ public class BearTest {
 
         bear.act(world);
 
-        // Kaninen skal være død/fjernet fra verdenen
+        // Kaninen dræbes og efterlader et ådsel, som bjørnen spiser i næste trin (K3-1b)
         assertFalse(world.contains(rabbit));
-        // Bjørnen har brugt 1 energi på trinnet og fået +60 for kødet (100 - 1 + 60 = 159)
-        assertEquals(159, bear.getEnergy());
-        // Bjørnen rykker ind på kaninens felt
-        assertEquals(rabbitLoc, world.getLocation(bear));
+        Carcass carcass = (Carcass) world.getTile(rabbitLoc);
+        assertEquals(99, bear.getEnergy());
+
+        bear.act(world);
+
+        assertEquals(99 - 1 + 20, bear.getEnergy()); // en kaninunge giver 20 kød
+        assertFalse(world.contains(carcass)); // alt kødet er spist
     }
 
     @Test

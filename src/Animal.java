@@ -72,9 +72,36 @@ public abstract class Animal implements Actor, DynamicDisplayInformationProvider
     protected static int distance(Location a, Location b) {
         return Math.max(Math.abs(a.getX() - b.getX()), Math.abs(a.getY() - b.getY()));
     }
-// sletter dyret permanent fra verdenen.
+    /** K3-1b: Dyret slettes fra verdenen og efterlader et ådsel med kød svarende til dets størrelse. */
     protected void die(World world) {
+        Location spot = carcassLocation(world);
         world.delete(this);
+        if (spot != null) {
+            world.setTile(spot, new Carcass(meatAmount(), false));
+        }
+    }
+
+    /** Mængden af kød i dyrets ådsel; afhænger af art og alder (størrelse). */
+    public abstract int meatAmount();
+
+    /** Feltet, ådslet skal ligge på, eller null hvis dyret ikke er på kortet. */
+    protected Location carcassLocation(World world) {
+        return world.isOnTile(this) ? world.getLocation(this) : null;
+    }
+
+    /** Et ådsel på et nabofelt, eller null. */
+    protected Carcass adjacentCarcass(World world, Location here) {
+        for (Location l : world.getSurroundingTiles(here)) {
+            if (world.getTile(l) instanceof Carcass carcass) {
+                return carcass;
+            }
+        }
+        return null;
+    }
+
+    /** Spiser en bid af ådslet, dog ikke mere end dyret har plads til. */
+    protected void eatCarcass(World world, Carcass carcass, int bite) {
+        energy += carcass.eat(world, Math.min(bite, maxEnergy() - energy));
     }
 // returnere dyrets alder.
     public int getAge() {

@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import itumulator.world.Location;
 import itumulator.world.World;
 
-/** Tests for K3-1a: ådsler placeres på kortet ud fra input-filen. */
+/** Tests for K3-1a (ådsler fra input-filen) og K3-1b (døde dyr efterlader ådsler, som kødædere spiser). */
 public class CarcassTest {
 
     private static World load(String... lines) {
@@ -66,5 +66,101 @@ public class CarcassTest {
     public void fungiOnlyBelongsToCarcass() {
         assertThrows(IllegalArgumentException.class, () -> SimulationSetup.parse(List.of("5", "rabbit fungi 2")));
         assertThrows(IllegalArgumentException.class, () -> SimulationSetup.parse(List.of("5", "carcass fungi")));
+    }
+
+    // ---------------------------------------------------------------- K3-1b
+
+    private static World small() {
+        return new World(5);
+    }
+
+    private static <T extends Animal> T place(World w, T animal) {
+        w.setTile(new Location(2, 2), animal);
+        w.setCurrentLocation(new Location(2, 2));
+        return animal;
+    }
+
+    @Test
+    public void everyDeadAnimalLeavesACarcassWithMeatAccordingToItsSize() {
+        List<Animal> animals = List.of(new Rabbit(0, new Random(1)), new Rabbit(Rabbit.ADULT_AGE, new Random(1)),
+                new Wolf(0, new Random(1)), new Wolf(Wolf.ADULT_AGE, new Random(1)),
+                new Bear(new Random(1), new Location(2, 2)));
+        for (Animal animal : animals) {
+            World w = small();
+            place(w, animal).die(w);
+            assertFalse(w.contains(animal));
+            assertEquals(animal.meatAmount(), ((Carcass) w.getTile(new Location(2, 2))).getMeat());
+        }
+        assertTrue(animals.get(0).meatAmount() < animals.get(1).meatAmount());
+        assertTrue(animals.get(3).meatAmount() < animals.get(4).meatAmount());
+    }
+
+    @Test
+    public void animalDyingOfHungerLeavesACarcass() {
+        World w = small();
+        Wolf wolf = place(w, new Wolf());
+        wolf.setEnergy(1);
+        wolf.act(w);
+        assertInstanceOf(Carcass.class, w.getTile(new Location(2, 2)));
+    }
+
+    @Test
+    public void rabbitDyingInItsBurrowLeavesACarcassAtTheBurrow() {
+        World w = small();
+        Rabbit rabbit = place(w, new Rabbit(Rabbit.MAX_AGE - 1, new Random(1)));
+        Burrow burrow = new Burrow();
+        w.setTile(new Location(2, 2), burrow);
+        rabbit.joinBurrow(burrow);
+        w.setNight();
+        rabbit.act(w); // går i hullet
+        assertTrue(rabbit.isInBurrow());
+        rabbit.act(w); // dør af alderdom i hullet
+        assertFalse(w.contains(rabbit));
+        assertTrue(burrow.getRabbits().isEmpty());
+        assertInstanceOf(Carcass.class, w.getTile(new Location(2, 2)));
+    }
+
+    @Test
+    public void wolfEatsAdjacentCarcassBiteByBiteUntilItIsGone() {
+        World w = small();
+        Wolf wolf = place(w, new Wolf());
+        wolf.setEnergy(10);
+        Carcass carcass = new Carcass(60, false);
+        w.setTile(new Location(2, 3), carcass);
+        wolf.act(w);
+        assertEquals(9 + Wolf.BITE_SIZE, wolf.getEnergy());
+        assertEquals(60 - Wolf.BITE_SIZE, carcass.getMeat());
+        w.setCurrentLocation(new Location(2, 2));
+        wolf.act(w);
+        assertFalse(w.contains(carcass));
+    }
+
+    @Test
+    public void wolfMovesTowardACarcassItCanSee() {
+        World w = new World(10);
+        Wolf wolf = place(w, new Wolf());
+        wolf.setEnergy(50);
+        w.setTile(new Location(2, 5), new Carcass(false));
+        wolf.act(w);
+        Location l = w.getLocation(wolf);
+        assertEquals(2, Math.max(Math.abs(l.getX() - 2), Math.abs(l.getY() - 5)));
+    }
+
+    @Test
+    public void bearEatsAdjacentCarcass() {
+        World w = small();
+        Bear bear = place(w, new Bear(new Random(1), new Location(2, 2)));
+        bear.setEnergy(100);
+        Carcass carcass = new Carcass(150, false);
+        w.setTile(new Location(2, 3), carcass);
+        bear.act(w);
+        assertEquals(99 + Bear.BITE_SIZE, bear.getEnergy());
+        assertEquals(150 - Bear.BITE_SIZE, carcass.getMeat());
+    }
+
+    @Test
+    public void smallCarcassHasASmallImage() {
+        assertEquals("carcass-small", new Carcass(20, false).getInformation().getImageKey());
+        assertEquals("carcass", new Carcass(150, false).getInformation().getImageKey());
     }
 }

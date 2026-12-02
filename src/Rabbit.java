@@ -244,16 +244,34 @@ public class Rabbit extends Animal {
 
     @Override
     protected void die(World world) {
-        if (burrow != null) {
-            burrow.removeRabbit(this);
-            burrow = null;
-        }
         for (Object entity : world.getEntities().keySet()) {
             if (entity instanceof Rabbit rabbit && rabbit != this) {
                 rabbit.fleeFromRabbitDeath();
             }
         }
-        super.die(world); // Kalder world.delete(this) i Animal
+        super.die(world); // sletter kaninen og efterlader et ådsel (bruger hullet, så det ryddes bagefter)
+        if (burrow != null) {
+            burrow.removeRabbit(this);
+            burrow = null;
+        }
+    }
+
+    @Override
+    public int meatAmount() {
+        return age < ADULT_AGE ? 20 : 40;
+    }
+
+    /** En kanin, der dør i sit hul, efterlader ådslet ved hullet (eller et tomt nabofelt). */
+    @Override
+    protected Location carcassLocation(World world) {
+        if (!inBurrow) {
+            return super.carcassLocation(world);
+        }
+        Location home = world.getLocation(burrow);
+        if (world.isTileEmpty(home)) {
+            return home;
+        }
+        return world.getEmptySurroundingTiles(home).stream().findFirst().orElse(null);
     }
 
     private void fleeFromRabbitDeath() {

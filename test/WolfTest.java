@@ -126,23 +126,25 @@ public class WolfTest {
     // ---------------------------------------------------------------- K2-1c
 
     @Test
-    public void hungryWolfEatsAdjacentRabbitAndGainsEnergy() {
+    public void hungryWolfKillsAdjacentRabbitWhichBecomesACarcass() {
         World w = new World(5);
         Wolf wolf = wolf(w, 2, 2, 50);
         Rabbit rabbit = rabbit(w, 2, 3);
         wolf.act(w);
         assertFalse(w.contains(rabbit));
-        assertEquals(50 - 1 + Wolf.ENERGY_PER_PREY, wolf.getEnergy());
-        assertEquals(new Location(2, 3), w.getLocation(wolf)); // rykker ind på byttets felt
+        assertInstanceOf(Carcass.class, w.getTile(new Location(2, 3)));
+        assertEquals(49, wolf.getEnergy()); // byttet spises ikke direkte (K3-1b)
     }
 
     @Test
     public void wolfEnergyDoesNotExceedMaxWhenEating() {
         World w = new World(5);
         Wolf wolf = wolf(w, 2, 2, 90);
-        rabbit(w, 2, 3);
+        Carcass carcass = new Carcass(100, false);
+        w.setTile(new Location(2, 3), carcass);
         wolf.act(w);
         assertEquals(Wolf.MAX_ENERGY, wolf.getEnergy());
+        assertEquals(100 - 11, carcass.getMeat()); // kun det, der er plads til, spises
     }
 
     @Test

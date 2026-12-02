@@ -13,8 +13,8 @@ public class Bear extends Animal {
 private static final int MAX_ENERGY = 200;
 // radius (i antal skridt) omkring territoriecentrum. (de holder sig inden for).
 private static final int TERRITORY_RADIUS = 5;
-// Energi bjørnen for ved at dræbe og spise et andet dyr.
-private static final int ENERGY_PER_MEAT = 60;
+// Hvor meget kød bjørnen højst spiser af et ådsel pr. trin.
+public static final int BITE_SIZE = 60;
 // sandsynligheden for at bjørnen tager et skridt udenfor sit territorium.
 private static final double LEAVE_TERRITORY_CHANCE = 0.05;
 
@@ -63,8 +63,13 @@ public void act(World world) {
     // vandrer randomly rund inden for territoriet.
     wanderInTerritory(world, here);
 }
-// Leder efter et dyr på et af nabofelterne, dræber det og giver bjørnen energi (K2-4b).
+// Spiser af et ådsel på et nabofelt (K3-1b). Ellers dræbes et dyr på et nabofelt, som bliver til et ådsel (K2-4b).
 private boolean huntAdjacent(World world, Location here) {
+    Carcass carcass = adjacentCarcass(world, here);
+    if (carcass != null) {
+        eatCarcass(world, carcass, BITE_SIZE);
+        return true;
+    }
     List<Animal> prey = new ArrayList<>();
     for(Location l : world.getSurroundingTiles(here)) {
         Object tileObj = world.getTile(l);
@@ -77,14 +82,13 @@ private boolean huntAdjacent(World world, Location here) {
         return false;
     }
 
-Animal victim = prey.get(r.nextInt(prey.size()));
-Location victimLoc = world.getLocation(victim);
-victim.die(world);
-energy = Math.min(maxEnergy(), energy + ENERGY_PER_MEAT);
-if (world.isTileEmpty(victimLoc)) {
-    world.move(this, victimLoc);
-}
+prey.get(r.nextInt(prey.size())).die(world);
 return true;
+}
+
+@Override
+public int meatAmount() {
+    return 150;
 }
 
 // Klassen under finder det nærmeste mad kilde inden for bjørnens terr itorium.
@@ -100,7 +104,7 @@ private Location findNearestFoodInTerritory(World world, Location here) {
             continue;
         }
         // HUSK at tilføje wolf og berry her i morgen.
-        boolean isPrey = (obt instanceof Rabbit);
+        boolean isPrey = (obt instanceof Rabbit || obt instanceof Carcass);
 
         if(isPrey) {
             int d = distance(here, loc);

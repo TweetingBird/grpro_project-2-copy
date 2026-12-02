@@ -58,7 +58,7 @@ public class RabbitTest {
         r.act(w);
 
         assertFalse(w.contains(r));
-        assertNull(w.getTile(l));
+        assertInstanceOf(Carcass.class, w.getTile(l)); // K3-1b: kaninen efterlader et ådsel
     }
 
     // ------------------------------------------------ K1-2c: mad
@@ -114,7 +114,7 @@ public class RabbitTest {
         r.act(w);
 
         assertFalse(w.contains(r));
-        assertNull(w.getTile(l));
+        assertInstanceOf(Carcass.class, w.getTile(l)); // K3-1b: kaninen efterlader et ådsel
     }
 
     // ------------------------------------------------ K1-2d: alder og energi

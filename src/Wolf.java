@@ -10,8 +10,9 @@ import itumulator.world.World;
 
 /**
  * Ulv (K2-1, K2-2). Placeres ud fra input-filen og dør af alderdom eller sult.
- * Hvert trin: spis bytte på et nabofelt; ellers gå mod flokken, hvis den er mere end {@link #PACK_RADIUS} væk;
- * ellers gå mod bytte inden for {@link #VISION}; ellers vandr rundt nær flokken.
+ * Hvert trin: spis af et ådsel på et nabofelt; ellers dræb bytte på et nabofelt (det efterlader et ådsel, K3-1b);
+ * ellers gå mod flokken, hvis den er mere end {@link #PACK_RADIUS} væk;
+ * ellers gå mod ådsel eller bytte inden for {@link #VISION}; ellers vandr rundt nær flokken.
  * Ulve fra samme linje i input-filen er i samme {@link WolfPack}.
  *
  * K2-3a: En ulv fra en anden flok på et nabofelt angribes altid først. Om natten går flokken hjem til sin
@@ -22,7 +23,8 @@ public class Wolf extends Animal {
     public static final int MAX_ENERGY = 100;
     public static final int MAX_AGE = 300;
     public static final int ADULT_AGE = 40;
-    public static final int ENERGY_PER_PREY = 40;
+    /** Hvor meget kød ulven højst spiser af et ådsel pr. trin. */
+    public static final int BITE_SIZE = 40;
     /** Energi angriberen tager fra en ulv fra en anden flok, og hvad angrebet koster angriberen selv. */
     public static final int FIGHT_DAMAGE = 25;
     public static final int FIGHT_COST = 5;
@@ -76,14 +78,17 @@ public class Wolf extends Animal {
         boolean hungry = energy < maxEnergy();
         List<Animal> adjacent = preyAround(world, here, 1);
         Location center = packCenter(world);
-        Location prey = nearestPrey(world, here);
+        Carcass carcass = adjacentCarcass(world, here);
+        Location food = nearestFood(world, here);
 
-        if (hungry && !adjacent.isEmpty()) {
-            eat(world, adjacent.get(r.nextInt(adjacent.size())));
+        if (hungry && carcass != null) {
+            eatCarcass(world, carcass, BITE_SIZE);
+        } else if (hungry && !adjacent.isEmpty()) {
+            adjacent.get(r.nextInt(adjacent.size())).die(world); // byttet bliver til et ådsel, som spises senere
         } else if (center != null && distance(here, center) > PACK_RADIUS) {
             stepToward(world, here, center);
-        } else if (hungry && prey != null) {
-            stepToward(world, here, prey);
+        } else if (hungry && food != null) {
+            stepToward(world, here, food);
         } else {
             wanderNearPack(world, here, center);
         }
@@ -189,14 +194,9 @@ public class Wolf extends Animal {
         }
     }
 
-    /** Dræber byttet (via die, så fx en kanin også fjernes fra sit hul) og rykker ind på dets felt. */
-    private void eat(World world, Animal victim) {
-        Location l = world.getLocation(victim);
-        victim.die(world);
-        energy = Math.min(maxEnergy(), energy + ENERGY_PER_PREY);
-        if (world.isTileEmpty(l)) {
-            world.move(this, l);
-        }
+    @Override
+    public int meatAmount() {
+        return age < ADULT_AGE ? 40 : 80;
     }
 
     private List<Animal> preyAround(World world, Location here, int radius) {
@@ -204,8 +204,10 @@ public class Wolf extends Animal {
                 .map(world::getTile).filter(this::isPrey).map(o -> (Animal) o).toList();
     }
 
-    private Location nearestPrey(World world, Location here) {
-        return preyAround(world, here, VISION).stream().map(world::getLocation)
+    /** Placeringen af det nærmeste ådsel eller byttedyr inden for {@link #VISION}, eller null. */
+    private Location nearestFood(World world, Location here) {
+        return world.getSurroundingTiles(here, VISION).stream()
+                .filter(l -> world.getTile(l) instanceof Carcass || isPrey(world.getTile(l)))
                 .min(Comparator.comparingInt(l -> distance(here, l))).orElse(null);
     }
 
