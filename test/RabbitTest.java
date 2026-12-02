@@ -391,7 +391,9 @@ public class RabbitTest {
             w.step();
             survivor.act(w);
             assertTrue(survivor.isInBurrow());
-            assertEquals(energyWhileHiding, survivor.getEnergy());
+            // Kaninen bruger ingen energi i hullet, men den bliver ældre, så energien skæres ned,
+            // hvis den overstiger den aldersbestemte maksimale energi (K1-2d).
+            assertEquals(Math.min(energyWhileHiding, survivor.maxEnergy()), survivor.getEnergy());
         }
         w.step();
         survivor.act(w);

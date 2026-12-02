@@ -25,7 +25,8 @@ import itumulator.world.World;
  * </pre>
  *
  * N er verdenens størrelse. Efter typen står enten et præcist antal eller et interval (min-max),
- * hvor et tilfældigt antal i intervallet tilføjes. Kendte typer: rabbit, grass, burrow, wolf, bear, berry.
+ * hvor et tilfældigt antal i intervallet tilføjes. Kendte typer: rabbit, grass, burrow, wolf, bear, berry,
+ * carcass og "carcass fungi" (ådsel med svamp, K3-1a).
  * Efter antallet kan der stå et koordinat {@code (x,y)}. For bjørne er det centrum af territoriet (K2-5a);
  * uden koordinat bliver bjørnens tilfældige startplacering centrum. Store/små bogstaver og tomme linjer ignoreres.
  *
@@ -45,9 +46,11 @@ public class SimulationSetup {
         }
     }
 
-    private static final Set<String> TYPES = Set.of("rabbit", "grass", "burrow", "wolf", "bear", "berry");
-    /** type, antal og evt. "(x,y)" - fx "bear 1 (3,5)". */
-    private static final Pattern LINE = Pattern.compile("(\\S+)\\s+(\\S+)(?:\\s+\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*\\))?");
+    private static final Set<String> TYPES = Set.of(
+            "rabbit", "grass", "burrow", "wolf", "bear", "berry", "carcass", "carcass fungi");
+    /** type (evt. "carcass fungi"), antal og evt. "(x,y)" - fx "bear 1 (3,5)". */
+    private static final Pattern LINE = Pattern.compile(
+            "((?i:carcass\\s+fungi)|\\S+)\\s+(\\S+)(?:\\s+\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*\\))?");
 
     private final int size;
     private final List<Entry> entries;
@@ -95,7 +98,7 @@ public class SimulationSetup {
                 throw new IllegalArgumentException("Linje " + lineNo
                         + ": forventede 'type antal', 'type min-max' evt. efterfulgt af '(x,y)', men fik '" + line + "'.");
             }
-            String type = m.group(1).toLowerCase(Locale.ROOT);
+            String type = m.group(1).toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
             if (!TYPES.contains(type)) {
                 throw new IllegalArgumentException("Linje " + lineNo + ": ukendt type '" + m.group(1) + "'.");
             }
@@ -189,6 +192,8 @@ public class SimulationSetup {
             case "wolf" -> new Wolf(Wolf.ADULT_AGE, r); // voksne, så flokken kan formere sig (K2-3a)
             case "bear" -> new Bear(r, center);
             case "berry" -> new BerryBush();
+            case "carcass" -> new Carcass(false);
+            case "carcass fungi" -> new Carcass(true);
             default -> throw new IllegalArgumentException("Ukendt type '" + type + "'.");
         };
     }
