@@ -102,4 +102,62 @@ public class BearTest {
         // Bjørnen må ikke jage kaninen uden for sit territorium, så den bliver inden for territoriet
         assertTrue(bear.isWithinTerritory(world.getLocation(bear)));
     }
+
+    @Test
+    public void testBearEatsRipeBerries() {
+        World world = new World(10);
+        Location location = new Location(5, 5);
+        BerryBush bush = new BerryBush();
+        Bear bear = new Bear(new Random(42), location);
+        bear.setEnergy(100);
+
+        // Busken og bjørnen kan være på samme felt.
+        world.setTile(location, bush);
+        world.setTile(location, bear);
+
+        bear.act(world);
+
+        // Bjørnen bruger 1 energi på trinnet og får 15 fra bærrene.
+        assertEquals(114, bear.getEnergy());
+        assertFalse(bush.hasBerries());
+    }
+
+    @Test
+    public void testBearMovesTowardRipeBerryBush() {
+        World world = new World(15);
+        Location bearLocation = new Location(5, 5);
+        Location bushLocation = new Location(5, 8);
+        Bear bear = new Bear(new Random(42), bearLocation);
+        bear.setEnergy(100);
+
+        world.setTile(bearLocation, bear);
+        world.setTile(bushLocation, new BerryBush());
+
+        bear.act(world);
+
+        Location newLocation = world.getLocation(bear);
+        int distance = Math.max(
+                Math.abs(newLocation.getX() - bushLocation.getX()),
+                Math.abs(newLocation.getY() - bushLocation.getY()));
+
+        // Bjørnen tager ét skridt nærmere bærbusken.
+        assertEquals(2, distance);
+    }
+
+    @Test
+    public void testBerryBushRegrowsAfterBeingHarvested() {
+        World world = new World(5);
+        BerryBush bush = new BerryBush();
+        world.setTile(new Location(2, 2), bush);
+
+        assertEquals(BerryBush.ENERGY_PER_HARVEST, bush.harvestBerries());
+        assertFalse(bush.hasBerries());
+
+        // Busken får et act-kald pr. simulationstrin, indtil bærrene gror igen.
+        for (int i = 0; i < BerryBush.REGROW_TIME; i++) {
+            bush.act(world);
+        }
+
+        assertTrue(bush.hasBerries());
+    }
 }

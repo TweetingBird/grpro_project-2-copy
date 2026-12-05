@@ -63,7 +63,7 @@ public void act(World world) {
     // vandrer randomly rund inden for territoriet.
     wanderInTerritory(world, here);
 }
-// Spiser af et ådsel på et nabofelt (K3-1b). Ellers dræbes et dyr på et nabofelt, som bliver til et ådsel (K2-4b).
+// Spiser først et ådsel på et nabofelt; ellers dræbes et dyr, som bliver til et ådsel.
 private boolean huntAdjacent(World world, Location here) {
     Carcass carcass = adjacentCarcass(world, here);
     if (carcass != null) {
@@ -71,19 +71,20 @@ private boolean huntAdjacent(World world, Location here) {
         return true;
     }
     List<Animal> prey = new ArrayList<>();
-    for(Location l : world.getSurroundingTiles(here)) {
-        Object tileObj = world.getTile(l);
-        // HUSK at tilføje wolf med oscar i morgen her.
-        if (tileObj instanceof Rabbit) {
-            prey.add((Animal) tileObj);
+
+    for (Location location : world.getSurroundingTiles(here)) {
+        Object tileObj = world.getTile(location);
+        if (tileObj instanceof Animal animal && animal != this) {
+            prey.add(animal);
         }
     }
+
     if (prey.isEmpty()) {
         return false;
     }
 
-prey.get(r.nextInt(prey.size())).die(world);
-return true;
+    prey.get(r.nextInt(prey.size())).die(world);
+    return true;
 }
 
 @Override
@@ -91,29 +92,31 @@ public int meatAmount() {
     return 150;
 }
 
-// Klassen under finder det nærmeste mad kilde inden for bjørnens terr itorium.
+// Finder nærmeste dyr, ådsel eller bærbusk med modne bær i territoriet.
 private Location findNearestFoodInTerritory(World world, Location here) {
     Location bestTarget = null;
     int bestDistance = Integer.MAX_VALUE;
 
     for (Map.Entry<Object, Location> entry : world.getEntities().entrySet()) {
-        Object obt = entry.getKey();
-        Location loc = entry.getValue();
-        // icl idk what this part does.
-        if (loc == null || !isWithinTerritory(loc)) {
+        Object entity = entry.getKey();
+        Location location = entry.getValue();
+
+        if (location == null || !isWithinTerritory(location)) {
             continue;
         }
-        // HUSK at tilføje wolf og berry her i morgen.
-        boolean isPrey = (obt instanceof Rabbit || obt instanceof Carcass);
+        boolean isFood = (entity instanceof Animal animal && animal != this)
+                || entity instanceof Carcass
+                || (entity instanceof BerryBush bush && bush.hasBerries());
 
-        if(isPrey) {
-            int d = distance(here, loc);
-            if (d < bestDistance) {
-                bestDistance = d;
-                bestTarget = loc;
+        if (isFood) {
+            int distanceToFood = distance(here, location);
+            if (distanceToFood < bestDistance) {
+                bestDistance = distanceToFood;
+                bestTarget = location;
             }
         }
     }
+
     return bestTarget;
 }
 
