@@ -80,6 +80,13 @@ public class CarcassTest {
         return animal;
     }
 
+    private static Carcass placeCarcass(World w, Carcass carcass) {
+        Location location = new Location(2, 2);
+        w.setTile(location, carcass);
+        w.setCurrentLocation(location);
+        return carcass;
+    }
+
     @Test
     public void everyDeadAnimalLeavesACarcassWithMeatAccordingToItsSize() {
         List<Animal> animals = List.of(new Rabbit(0, new Random(1)), new Rabbit(Rabbit.ADULT_AGE, new Random(1)),
@@ -162,5 +169,27 @@ public class CarcassTest {
     public void smallCarcassHasASmallImage() {
         assertEquals("carcass-small", new Carcass(20, false).getInformation().getImageKey());
         assertEquals("carcass", new Carcass(150, false).getInformation().getImageKey());
+    }
+
+    @Test
+    public void carcassDecaysOverTime() {
+        World w = small();
+        Carcass carcass = placeCarcass(w, new Carcass(false));
+
+        for (int i = 0; i < Carcass.DECAY_TIME; i++) {
+            carcass.act(w);
+        }
+
+        assertFalse(w.contains(carcass));
+    }
+
+    @Test
+    public void carcassAgeIncreasesWhenItDecays() {
+        World w = small();
+        Carcass carcass = placeCarcass(w, new Carcass(false));
+
+        carcass.act(w);
+
+        assertEquals(1, carcass.getAge());
     }
 }
