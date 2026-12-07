@@ -28,7 +28,7 @@ public Bear(Random r, Location territoryCenter) {
 
 // simulation for bjørnen.
 @Override 
-public void act(World world) {
+protected void behave(World world) {
     IncrementAge();
     consumeEnergy(1);
     if (energy < 0) {
@@ -151,7 +151,7 @@ public int maxEnergy() {
 
 
 public DisplayInformation getInformation() {
-        return new DisplayInformation(Color.darkGray, "bear");
+        return lookIfInfected(new DisplayInformation(Color.darkGray, "bear"));
     }
 }
 

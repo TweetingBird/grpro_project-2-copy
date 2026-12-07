@@ -56,7 +56,7 @@ public class Rabbit extends Animal {
     // ---------------------------------------------------------------- act
 
     @Override
-    public void act(World world) {
+    protected void behave(World world) {
         IncrementAge(); // kalder metoden fra superklassen.
         if (age > MAX_AGE) {
             die(world);
@@ -299,6 +299,6 @@ public class Rabbit extends Animal {
 
     @Override
     public DisplayInformation getInformation() {
-        return new DisplayInformation(Color.gray, age >= ADULT_AGE ? "rabbit-large" : "rabbit-small");
+        return lookIfInfected(new DisplayInformation(Color.gray, age >= ADULT_AGE ? "rabbit-large" : "rabbit-small"));
     }
 }

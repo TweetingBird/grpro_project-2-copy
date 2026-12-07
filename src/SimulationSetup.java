@@ -26,7 +26,8 @@ import itumulator.world.World;
  *
  * N er verdenens størrelse. Efter typen står enten et præcist antal eller et interval (min-max),
  * hvor et tilfældigt antal i intervallet tilføjes. Kendte typer: rabbit, grass, burrow, wolf, bear, berry,
- * carcass og "carcass fungi" (ådsel med svamp, K3-1a).
+ * carcass og "carcass fungi" (ådsel med svamp, K3-1a). Et dyr med Cordyceps skrives "cordyceps rabbit",
+ * "cordyceps wolf" eller "cordyceps bear" (KF3-2a).
  * Efter antallet kan der stå et koordinat {@code (x,y)}. For bjørne er det centrum af territoriet (K2-5a);
  * uden koordinat bliver bjørnens tilfældige startplacering centrum. Store/små bogstaver og tomme linjer ignoreres.
  *
@@ -47,10 +48,14 @@ public class SimulationSetup {
     }
 
     private static final Set<String> TYPES = Set.of(
-            "rabbit", "grass", "burrow", "wolf", "bear", "berry", "carcass", "carcass fungi");
-    /** type (evt. "carcass fungi"), antal og evt. "(x,y)" - fx "bear 1 (3,5)". */
+            "rabbit", "grass", "burrow", "wolf", "bear", "berry", "carcass", "carcass fungi",
+            "cordyceps rabbit", "cordyceps wolf", "cordyceps bear");
+    /**
+     * type, antal og evt. "(x,y)" - fx "bear 1 (3,5)". Typen kan bestå af to ord: "carcass fungi"
+     * eller "cordyceps dyr" (et dyr med Cordyceps, fx "cordyceps wolf 1-5").
+     */
     private static final Pattern LINE = Pattern.compile(
-            "((?i:carcass\\s+fungi)|\\S+)\\s+(\\S+)(?:\\s+\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*\\))?");
+            "((?i:carcass\\s+fungi|cordyceps\\s+\\S+)|\\S+)\\s+(\\S+)(?:\\s+\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*\\))?");
 
     private final int size;
     private final List<Entry> entries;
@@ -165,7 +170,7 @@ public class SimulationSetup {
         }
         for (Entry e : entries) {
             int count = e.min() + r.nextInt(e.max() - e.min() + 1);
-            WolfPack pack = e.type().equals("wolf") ? new WolfPack() : null;
+            WolfPack pack = e.type().endsWith("wolf") ? new WolfPack() : null;
             boolean nonBlocking = isNonBlocking(e.type());
             for (int i = 0; i < count; i++) {
                 Location spot = freeLocation(world, nonBlocking, e.position(), e.type(), r);
@@ -185,6 +190,11 @@ public class SimulationSetup {
 
     /** center bruges kun af bjørne (centrum af territoriet). */
     private static Object create(String type, Location center, Random r) {
+        if (type.startsWith("cordyceps ")) { // KF3-2a: et almindeligt dyr, der er inficeret fra start
+            Animal animal = (Animal) create(type.substring("cordyceps ".length()), center, r);
+            animal.infect();
+            return animal;
+        }
         return switch (type) {
             case "rabbit" -> new Rabbit(r.nextInt(2 * Rabbit.ADULT_AGE), r);
             case "grass" -> new Grass(r);

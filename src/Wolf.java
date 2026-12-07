@@ -52,7 +52,7 @@ public class Wolf extends Animal {
     }
 
     @Override
-    public void act(World world) {
+    protected void behave(World world) {
         if (!world.isOnTile(this)) {
             return;
         }
@@ -239,6 +239,6 @@ public class Wolf extends Animal {
     @Override
     public DisplayInformation getInformation() {
         String image = age < ADULT_AGE ? "wolf-small" : "wolf";
-        return new DisplayInformation(Color.darkGray, resting ? image + "-sleeping" : image);
+        return lookIfInfected(new DisplayInformation(Color.darkGray, resting ? image + "-sleeping" : image));
     }
 }
