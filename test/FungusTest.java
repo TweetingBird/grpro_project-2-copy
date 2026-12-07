@@ -130,7 +130,54 @@ public class FungusTest {
 
         act(w, fungus, 1);
         assertFalse(w.contains(fungus));
-        assertNull(w.getTile(HERE));
+    }
+
+    // ---------------------------------------------------------------- KF3-1a
+
+    @Test
+    public void grassGrowsWhereTheFungusDied() {
+        World w = new World(5);
+        Fungus fungus = fungusAt(w, HERE, 60, 0.0);
+
+        act(w, fungus, Fungus.lifetimeFor(60));
+
+        assertFalse(w.contains(fungus));
+        assertInstanceOf(Grass.class, w.getTile(HERE));
+    }
+
+    @Test
+    public void noGrassWhileTheFungusIsAlive() {
+        World w = new World(5);
+        Fungus fungus = fungusAt(w, HERE, 60, 0.0);
+
+        act(w, fungus, Fungus.lifetimeFor(60) - 1);
+
+        assertTrue(w.contains(fungus));
+        assertFalse(w.containsNonBlocking(HERE));
+    }
+
+    @Test
+    public void existingNonBlockingElementIsNotReplacedByGrass() {
+        World w = new World(5);
+        Burrow burrow = new Burrow();
+        w.setTile(HERE, burrow);
+        Fungus fungus = fungusAt(w, HERE, 60, 0.0);
+
+        act(w, fungus, Fungus.lifetimeFor(60));
+
+        assertFalse(w.contains(fungus));
+        assertSame(burrow, w.getNonBlocking(HERE));
+    }
+
+    @Test
+    public void wholeCycleFromCarcassToFungusToGrass() {
+        World w = new World(5);
+        Carcass carcass = carcassAt(w, HERE, 60, true);
+
+        act(w, carcass, Carcass.DECAY_TIME);
+        act(w, w.getTile(HERE), Fungus.lifetimeFor(60));
+
+        assertInstanceOf(Grass.class, w.getTile(HERE));
     }
 
     @Test

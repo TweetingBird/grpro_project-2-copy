@@ -16,6 +16,7 @@ import itumulator.world.World;
  * {@link #SPORE_RADIUS} felter, altså længere end de nærmeste nabofelter. Er der ikke noget at sprede sig til,
  * tæller levetiden ned, og svampen dør. Jo større ådslet var, desto længere er levetiden ({@link #lifetimeFor(int)}).
  *
+ * KF3-1a: Når svampen dør, gror der græs på feltet.
  * Svampen er blokerende, så den kan stå på feltet, ådslet efterlod. Dyr kan derfor ikke gå over den.
  */
 public class Fungus implements Actor, DynamicDisplayInformationProvider {
@@ -57,10 +58,22 @@ public class Fungus implements Actor, DynamicDisplayInformationProvider {
         if (targets.isEmpty()) {
             remaining--;
             if (remaining <= 0) {
-                world.delete(this);
+                die(world);
             }
         } else if (r.nextDouble() < SPREAD_CHANCE) {
             targets.get(r.nextInt(targets.size())).infect();
+        }
+    }
+
+    /**
+     * KF3-1a: Når svampen dør, er jorden ekstra gunstig, så der gror græs på feltet.
+     * Ligger der allerede et ikke-blokerende element dér (græs eller hul), får det lov at blive.
+     */
+    private void die(World world) {
+        Location spot = world.getLocation(this);
+        world.delete(this);
+        if (!world.containsNonBlocking(spot)) {
+            world.setTile(spot, new Grass(r));
         }
     }
 
