@@ -31,6 +31,9 @@ public class Wolf extends Animal {
     /** Chancen pr. nat-trin for at få en unge ved hulen, og energien ungen får fra forælderen. */
     public static final double REPRODUCTION_CHANCE = 0.1;
     public static final int REPRODUCTION_COST = 30;
+    /** KF2-4: Ulve angriber kun en bjørn, når mindst så mange fra flokken er samlet, og hvert slag tager BEAR_DAMAGE. */
+    public static final int PACK_NEEDED_VS_BEAR = 3;
+    public static final int BEAR_DAMAGE = 20;
     /** Hvor mange felter væk ulven kan se bytte. */
     public static final int VISION = 3;
     /** Hvor langt en ulv må være fra flokkens midtpunkt, før den søger tilbage. */
@@ -72,6 +75,11 @@ public class Wolf extends Animal {
             fight(world, enemy);
             return;
         }
+        Bear bear = adjacentBear(world, here);
+        if (bear != null && packmatesNear(world, here) >= PACK_NEEDED_VS_BEAR - 1) {
+            bear.hitByWolf(world, BEAR_DAMAGE); // KF2-4: en stor nok flok kan dræbe en bjørn
+            return;
+        }
         if (world.isNight() && pack != null) {
             nightAtDen(world, here);
             return;
@@ -97,6 +105,22 @@ public class Wolf extends Animal {
     }
 
     // ---------------------------------------------------------------- kamp og hule (K2-3a)
+
+    /** En bjørn på et nabofelt, eller null. */
+    private Bear adjacentBear(World world, Location here) {
+        return world.getSurroundingTiles(here).stream().map(world::getTile)
+                .filter(o -> o instanceof Bear).map(o -> (Bear) o).findFirst().orElse(null);
+    }
+
+    /** Antal andre ulve fra samme flok højst {@link #PACK_RADIUS} væk. */
+    private int packmatesNear(World world, Location here) {
+        if (pack == null) {
+            return 0;
+        }
+        return (int) pack.getWolves().stream()
+                .filter(m -> m != this && world.contains(m) && world.isOnTile(m)
+                        && distance(world.getLocation(m), here) <= PACK_RADIUS).count();
+    }
 
     /** En ulv fra en anden flok på et nabofelt, eller null. */
     private Wolf adjacentEnemy(World world, Location here) {

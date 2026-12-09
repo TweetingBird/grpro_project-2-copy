@@ -450,6 +450,66 @@ public class WolfTest {
         assertTrue(enemies.getWolves().contains(b));
     }
 
+    private static Bear bear(World w, int x, int y) {
+        Bear bear = new Bear(new Random(1), new Location(x, y));
+        w.setTile(new Location(x, y), bear);
+        return bear;
+    }
+
+    @Test
+    public void bearHitsAnAdjacentWolfWithoutAlwaysKillingIt() {
+        World w = new World(8);
+        Bear bear = bear(w, 4, 4);
+        bear.setEnergy(100);
+        Wolf wolf = wolf(w, 4, 5, 100);
+        pack(wolf);
+        w.setCurrentLocation(new Location(4, 4));
+        bear.act(w);
+        assertTrue(w.contains(wolf));
+        assertEquals(100 - Bear.WOLF_DAMAGE, wolf.getEnergy());
+    }
+
+    @Test
+    public void bearKillsAWeakWolfWhichBecomesACarcass() {
+        World w = new World(8);
+        Bear bear = bear(w, 4, 4);
+        bear.setEnergy(100);
+        Wolf wolf = wolf(w, 4, 5, Bear.WOLF_DAMAGE);
+        pack(wolf);
+        w.setCurrentLocation(new Location(4, 4));
+        bear.act(w);
+        assertFalse(w.contains(wolf));
+        assertTrue(w.getTile(new Location(4, 5)) instanceof Carcass);
+    }
+
+    @Test
+    public void aLoneWolfDoesNotAttackABear() {
+        World w = new World(8);
+        Bear bear = bear(w, 4, 4);
+        bear.setEnergy(100);
+        Wolf wolf = wolf(w, 4, 5, 100);
+        pack(wolf);
+        w.setCurrentLocation(new Location(4, 5));
+        wolf.act(w);
+        assertEquals(100, bear.getEnergy());
+    }
+
+    @Test
+    public void aWholePackCanKillABear() {
+        World w = new World(8);
+        Bear bear = bear(w, 4, 4);
+        bear.setEnergy(Wolf.BEAR_DAMAGE * 3);
+        Wolf a = wolf(w, 4, 5, 100);
+        Wolf b = wolf(w, 5, 5, 100);
+        Wolf c = wolf(w, 3, 5, 100);
+        pack(a, b, c);
+        for (Wolf wolf : new Wolf[] { a, b, c }) {
+            w.setCurrentLocation(w.getLocation(wolf));
+            wolf.act(w);
+        }
+        assertFalse(w.contains(bear));
+    }
+
     @Test
     public void wolvesInTheSamePackDoNotFight() {
         World w = new World(5);

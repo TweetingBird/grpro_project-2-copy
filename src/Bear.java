@@ -15,6 +15,8 @@ private static final int MAX_ENERGY = 200;
 private static final int TERRITORY_RADIUS = 5;
 // Hvor meget kød bjørnen højst spiser af et ådsel pr. trin.
 public static final int BITE_SIZE = 60;
+// Energi bjørnen tager fra en ulv pr. slag.
+public static final int WOLF_DAMAGE = 40;
 // sandsynligheden for at bjørnen tager et skridt udenfor sit territorium.
 private static final double LEAVE_TERRITORY_CHANCE = 0.05;
 
@@ -31,8 +33,8 @@ public Bear(Random r, Location territoryCenter) {
 protected void behave(World world) {
     IncrementAge();
     consumeEnergy(1);
-    if (energy < 0) {
-        energy = 0;
+    if (energy < 1) {
+        energy = 1; // en bjørn sulter ikke ihjel; kun en flok ulve kan dræbe den (KF2-4)
     }
 
     Location here = world.getLocation(this);
@@ -74,7 +76,7 @@ private boolean huntAdjacent(World world, Location here) {
 
     for (Location location : world.getSurroundingTiles(here)) {
         Object tileObj = world.getTile(location);
-        if (tileObj instanceof Animal animal && animal != this && !(animal instanceof Wolf)) {
+        if (tileObj instanceof Animal animal && animal != this) {
             prey.add(animal);
         }
     }
@@ -83,8 +85,25 @@ private boolean huntAdjacent(World world, Location here) {
         return false;
     }
 
-    prey.get(r.nextInt(prey.size())).die(world);
+    Animal target = prey.get(r.nextInt(prey.size()));
+    if (target instanceof Wolf wolf) {
+        // En ulv er et farligt bytte (Tema 2: bjørne og ulve kæmper): et slag svækker den, men dræber den ikke altid.
+        wolf.consumeEnergy(WOLF_DAMAGE);
+        if (wolf.getEnergy() <= 0) {
+            wolf.die(world);
+        }
+    } else {
+        target.die(world);
+    }
     return true;
+}
+
+/** KF2-4: En flok ulve kan dræbe bjørnen. Rammes bjørnen til 0 energi, dør den og bliver til et ådsel. */
+public void hitByWolf(World world, int damage) {
+    consumeEnergy(damage);
+    if (energy <= 0 && world.isOnTile(this)) {
+        die(world);
+    }
 }
 
 @Override
@@ -104,7 +123,7 @@ private Location findNearestFoodInTerritory(World world, Location here) {
         if (location == null || !isWithinTerritory(location)) {
             continue;
         }
-        boolean isFood = (entity instanceof Animal animal && animal != this && !(animal instanceof Wolf))
+        boolean isFood = (entity instanceof Animal animal && animal != this)
                 || entity instanceof Carcass
                 || (entity instanceof BerryBush bush && bush.hasBerries());
 
