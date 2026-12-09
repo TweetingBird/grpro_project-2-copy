@@ -61,7 +61,7 @@ public class BearTest {
 
         bear.act(world);
 
-        assertEquals(99 - 1 + 20, bear.getEnergy()); // en kaninunge giver 20 kød
+        assertEquals(99 - 1 + 40, bear.getEnergy()); // en kaninunge giver 40 kød
         assertFalse(world.contains(carcass)); // alt kødet er spist
     }
 

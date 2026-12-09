@@ -436,7 +436,7 @@ public class WolfTest {
     }
 
     @Test
-    public void aWolfCanBeKilledInAFight() {
+    public void aFightLeavesTheLoserWithOneEnergy() {
         World w = new World(5);
         Wolf a = wolf(w, 2, 2, 50);
         Wolf b = wolf(w, 2, 3, Wolf.FIGHT_DAMAGE);
@@ -444,8 +444,10 @@ public class WolfTest {
         WolfPack enemies = pack(b);
         w.setCurrentLocation(new Location(2, 2));
         a.act(w);
-        assertFalse(w.contains(b));
-        assertFalse(enemies.getWolves().contains(b));
+        // Et slag slår ikke en ulv ihjel, ellers ville to flokke udrydde hinanden på få trin
+        assertTrue(w.contains(b));
+        assertEquals(1, b.getEnergy());
+        assertTrue(enemies.getWolves().contains(b));
     }
 
     @Test

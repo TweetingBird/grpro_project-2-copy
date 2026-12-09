@@ -74,7 +74,7 @@ private boolean huntAdjacent(World world, Location here) {
 
     for (Location location : world.getSurroundingTiles(here)) {
         Object tileObj = world.getTile(location);
-        if (tileObj instanceof Animal animal && animal != this) {
+        if (tileObj instanceof Animal animal && animal != this && !(animal instanceof Wolf)) {
             prey.add(animal);
         }
     }
@@ -104,7 +104,7 @@ private Location findNearestFoodInTerritory(World world, Location here) {
         if (location == null || !isWithinTerritory(location)) {
             continue;
         }
-        boolean isFood = (entity instanceof Animal animal && animal != this)
+        boolean isFood = (entity instanceof Animal animal && animal != this && !(animal instanceof Wolf))
                 || entity instanceof Carcass
                 || (entity instanceof BerryBush bush && bush.hasBerries());
 

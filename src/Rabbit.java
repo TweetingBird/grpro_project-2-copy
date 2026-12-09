@@ -39,6 +39,8 @@ public class Rabbit extends Animal {
     public static final double SHARE_BURROW_CHANCE = 0.5;
     /** Antal dagtrin til sidst på dagen, hvor kaninerne søger mod deres hul. */
     public static final int EVENING_LENGTH = 3;
+    /** Kaniner inden for så mange felter fra en voldsom død går i skjul. */
+    public static final int FEAR_RADIUS = 5;
 
     private Burrow burrow; // null indtil kaninen har et hul
     private boolean inBurrow; // true når kaninen sover i sit hul (fjernet fra kortet)
@@ -97,6 +99,10 @@ public class Rabbit extends Animal {
         }
     }
 
+    private boolean diesOfOldAge() {
+        return age > MAX_AGE;
+    }
+
     private boolean isEvening(World world) {
         return world.isDay() && world.getCurrentTime() >= World.getDayDuration() - EVENING_LENGTH;
     }
@@ -136,7 +142,7 @@ public class Rabbit extends Animal {
     }
 
     private boolean canReproduce(World world, Location here) {
-        return age >= ADULT_AGE && energy >= 2 * REPRODUCTION_COST
+        return age >= ADULT_AGE && energy >= REPRODUCTION_COST + 5
                 && !world.getEmptySurroundingTiles(here).isEmpty();
     }
 
@@ -244,9 +250,15 @@ public class Rabbit extends Animal {
 
     @Override
     protected void die(World world) {
-        for (Object entity : world.getEntities().keySet()) {
-            if (entity instanceof Rabbit rabbit && rabbit != this) {
-                rabbit.fleeFromRabbitDeath();
+        // Kun en voldsom død (sult, jagt, svamp) skræmmer andre kaniner, og kun dem i nærheden.
+        // En død af alderdom er naturlig, og ellers ville kaninerne gemme sig næsten hele tiden.
+        Location here = world.getEntities().get(this);
+        if (!diesOfOldAge() && here != null) {
+            for (Map.Entry<Object, Location> e : world.getEntities().entrySet()) {
+                if (e.getKey() instanceof Rabbit rabbit && rabbit != this && e.getValue() != null
+                        && distance(here, e.getValue()) <= FEAR_RADIUS) {
+                    rabbit.fleeFromRabbitDeath();
+                }
             }
         }
         super.die(world); // sletter kaninen og efterlader et ådsel (bruger hullet, så det ryddes bagefter)
@@ -258,7 +270,7 @@ public class Rabbit extends Animal {
 
     @Override
     public int meatAmount() {
-        return age < ADULT_AGE ? 20 : 40;
+        return age < ADULT_AGE ? 40 : 80;
     }
 
     /** En kanin, der dør i sit hul, efterlader ådslet ved hullet (eller et tomt nabofelt). */

@@ -57,7 +57,9 @@ public class Wolf extends Animal {
             return;
         }
         IncrementAge();
-        consumeEnergy(1);
+        if (age % 2 == 1) {
+            consumeEnergy(1); // en ulv bruger 1 energi hvert andet trin, så et lille bytte rækker længere
+        }
         if (age > MAX_AGE || energy <= 0) {
             die(world);
             return;
@@ -103,10 +105,13 @@ public class Wolf extends Animal {
                 .map(o -> (Wolf) o).findFirst().orElse(null);
     }
 
-    /** Angriberen tager FIGHT_DAMAGE energi fra fjenden og bruger selv FIGHT_COST. Ved 0 energi dør man. */
+    /**
+     * Angriberen tager FIGHT_DAMAGE energi fra fjenden og bruger selv FIGHT_COST. Et slag lader dog altid
+     * mindst 1 energi tilbage, så to flokke ikke slår hinanden ihjel på få trin (begge angriber hvert trin).
+     */
     private void fight(World world, Wolf enemy) {
-        enemy.consumeEnergy(FIGHT_DAMAGE);
-        consumeEnergy(FIGHT_COST);
+        enemy.consumeEnergy(Math.min(FIGHT_DAMAGE, Math.max(0, enemy.energy - 1)));
+        consumeEnergy(Math.min(FIGHT_COST, Math.max(0, energy - 1)));
         if (enemy.energy <= 0) {
             enemy.die(world);
         }
