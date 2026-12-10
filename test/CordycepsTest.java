@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import itumulator.world.Location;
 import itumulator.world.World;
 
-/** Tests for KF3-2a, KF3-3a og KF3-3b: Cordyceps. */
+/** Tests af Cordyceps (KF3-2a, KF3-3a, KF3-3b). */
 public class CordycepsTest {
 
     private static Rabbit rabbit(World w, int x, int y, double random) {

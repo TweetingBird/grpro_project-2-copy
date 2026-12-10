@@ -9,34 +9,28 @@ import itumulator.world.Location;
 import itumulator.world.World;
 
 /**
- * Ulv (K2-1, K2-2). Placeres ud fra input-filen og dør af alderdom eller sult.
- * Hvert trin: spis af et ådsel på et nabofelt; ellers dræb bytte på et nabofelt (det efterlader et ådsel, K3-1b);
- * ellers gå mod flokken, hvis den er mere end {@link #PACK_RADIUS} væk;
- * ellers gå mod ådsel eller bytte inden for {@link #VISION}; ellers vandr rundt nær flokken.
- * Ulve fra samme linje i input-filen er i samme {@link WolfPack}.
- *
- * K2-3a: En ulv fra en anden flok på et nabofelt angribes altid først. Om natten går flokken hjem til sin
- * {@link WolfDen} (bygges af den første ulv, der mangler en) og hviler ved den. Her kan to voksne ulve
- * fra flokken få en unge, som kommer i samme flok.
+ * En ulv (K2-1, K2-2).
+ * Den jager, spiser ådsler og følges med sin flok.
+ * Den kæmper mod andre flokke og sover ved sin hule (K2-3a).
  */
 public class Wolf extends Animal {
     public static final int MAX_ENERGY = 100;
     public static final int MAX_AGE = 300;
     public static final int ADULT_AGE = 40;
-    /** Hvor meget kød ulven højst spiser af et ådsel pr. trin. */
+    /** Kød pr. bid. */
     public static final int BITE_SIZE = 40;
-    /** Energi angriberen tager fra en ulv fra en anden flok, og hvad angrebet koster angriberen selv. */
+    /** Skade i kamp mod en anden ulv. */
     public static final int FIGHT_DAMAGE = 25;
     public static final int FIGHT_COST = 5;
-    /** Chancen pr. nat-trin for at få en unge ved hulen, og energien ungen får fra forælderen. */
+    /** Chancen for en unge pr. trin om natten. */
     public static final double REPRODUCTION_CHANCE = 0.1;
     public static final int REPRODUCTION_COST = 30;
-    /** KF2-4: Ulve angriber kun en bjørn, når mindst så mange fra flokken er samlet, og hvert slag tager BEAR_DAMAGE. */
+    /** Antal ulve, der skal til for at angribe en bjørn (KF2-4). */
     public static final int PACK_NEEDED_VS_BEAR = 3;
     public static final int BEAR_DAMAGE = 20;
-    /** Hvor mange felter væk ulven kan se bytte. */
+    /** Hvor langt ulven kan se. */
     public static final int VISION = 3;
-    /** Hvor langt en ulv må være fra flokkens midtpunkt, før den søger tilbage. */
+    /** Største afstand til flokken. */
     public static final int PACK_RADIUS = 2;
     private WolfPack pack;
     private boolean resting; // hviler ved hulen om natten (kun til billedet)
@@ -112,7 +106,7 @@ public class Wolf extends Animal {
                 .filter(o -> o instanceof Bear).map(o -> (Bear) o).findFirst().orElse(null);
     }
 
-    /** Antal andre ulve fra samme flok højst {@link #PACK_RADIUS} væk. */
+    /** Antal flokfæller i nærheden. */
     private int packmatesNear(World world, Location here) {
         if (pack == null) {
             return 0;
@@ -122,17 +116,14 @@ public class Wolf extends Animal {
                         && distance(world.getLocation(m), here) <= PACK_RADIUS).count();
     }
 
-    /** En ulv fra en anden flok på et nabofelt, eller null. */
+    /** En fjendtlig ulv på et nabofelt, eller null. */
     private Wolf adjacentEnemy(World world, Location here) {
         return world.getSurroundingTiles(here).stream().map(world::getTile)
                 .filter(o -> o instanceof Wolf w && w.pack != pack)
                 .map(o -> (Wolf) o).findFirst().orElse(null);
     }
 
-    /**
-     * Angriberen tager FIGHT_DAMAGE energi fra fjenden og bruger selv FIGHT_COST. Et slag lader dog altid
-     * mindst 1 energi tilbage, så to flokke ikke slår hinanden ihjel på få trin (begge angriber hvert trin).
-     */
+    /** Angriber en fjende. Fjenden beholder mindst 1 energi. */
     private void fight(World world, Wolf enemy) {
         enemy.consumeEnergy(Math.min(FIGHT_DAMAGE, Math.max(0, enemy.energy - 1)));
         consumeEnergy(Math.min(FIGHT_COST, Math.max(0, energy - 1)));
@@ -144,7 +135,7 @@ public class Wolf extends Animal {
         }
     }
 
-    /** Om natten: byg en hule, hvis flokken ikke har en; ellers gå hjem, hvil og evt. få en unge. */
+    /** Bygger eller søger hulen om natten. */
     private void nightAtDen(World world, Location here) {
         WolfDen den = pack.getDen();
         if (den == null || !world.contains(den)) {
@@ -162,7 +153,7 @@ public class Wolf extends Animal {
         }
     }
 
-    /** Bygger flokkens hule på ulvens felt. Græs graves væk; ligger der et hul eller en busk, prøves et andet sted. */
+    /** Bygger flokkens hule. */
     private void buildDen(World world, Location here) {
         if (world.getNonBlocking(here) instanceof Grass grass) {
             world.delete(grass);
@@ -176,7 +167,7 @@ public class Wolf extends Animal {
         pack.setDen(den);
     }
 
-    /** Voksen, nok energi, en anden voksen fra flokken ved hulen, og plads til ungen. */
+    /** Om ulven kan få en unge. */
     private boolean canReproduce(World world, Location home) {
         return age >= ADULT_AGE && energy >= 2 * REPRODUCTION_COST
                 && !world.getEmptySurroundingTiles(home).isEmpty()
@@ -184,7 +175,7 @@ public class Wolf extends Animal {
                         && world.contains(m) && world.isOnTile(m) && distance(world.getLocation(m), home) <= 1);
     }
 
-    /** Ungen placeres ved hulen, kommer i flokken og får den energi, forælderen bruger. */
+    /** Føder en unge i flokken. */
     private void reproduce(World world, Location home) {
         List<Location> free = new ArrayList<>(world.getEmptySurroundingTiles(home));
         Wolf pup = new Wolf(0, r);
@@ -196,7 +187,7 @@ public class Wolf extends Animal {
 
     // ---------------------------------------------------------------- flok (K2-2a)
 
-    /** Gennemsnitlig placering af de andre flokmedlemmer på kortet, eller null. */
+    /** Flokkens midtpunkt, eller null. */
     Location packCenter(World world) {
         if (pack == null) {
             return null;
@@ -212,7 +203,7 @@ public class Wolf extends Animal {
         return new Location(x, y);
     }
 
-    /** Vandrer til et ledigt nabofelt, helst et der er højst {@link #PACK_RADIUS} fra flokken. */
+    /** Vandrer rundt nær flokken. */
     private void wanderNearPack(World world, Location here, Location center) {
         List<Location> free = new ArrayList<>(world.getEmptySurroundingTiles(here));
         List<Location> near = center == null ? List.of()
@@ -233,14 +224,14 @@ public class Wolf extends Animal {
                 .map(world::getTile).filter(this::isPrey).map(o -> (Animal) o).toList();
     }
 
-    /** Placeringen af det nærmeste ådsel eller byttedyr inden for {@link #VISION}, eller null. */
+    /** Nærmeste føde, eller null. */
     private Location nearestFood(World world, Location here) {
         return world.getSurroundingTiles(here, VISION).stream()
                 .filter(l -> world.getTile(l) instanceof Carcass || isPrey(world.getTile(l)))
                 .min(Comparator.comparingInt(l -> distance(here, l))).orElse(null);
     }
 
-    /** Alle dyr er bytte undtagen ulve (de kæmper, K2-3a) og bjørne (kræver en hel flok, KF2-4). */
+    /** Alle dyr undtagen ulve og bjørne er bytte. */
     public boolean isPrey(Object o) {
         return o instanceof Animal && !(o instanceof Wolf) && !(o instanceof Bear);
     }

@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import itumulator.world.Location;
 import itumulator.world.World;
 
-/** Tests for K2-1a (placering), K2-1b (død), K2-1c (jagt), K2-2a (flok) og K2-3a (hule og kamp). */
+/** Tests af ulve (K2-1a til K2-3a). */
 public class WolfTest {
 
     // ---------------------------------------------------------------- hjælpere
@@ -22,7 +22,7 @@ public class WolfTest {
         return world;
     }
 
-    /** Placerer en ulv med en given energi og gør klar til at kalde act. */
+    /** Placerer en ulv med given energi. */
     private static Wolf wolf(World world, int x, int y, int energy) {
         Wolf wolf = new Wolf(0, new Random(1));
         world.setTile(new Location(x, y), wolf);
@@ -311,7 +311,7 @@ public class WolfTest {
         return wolf;
     }
 
-    /** Giver flokken en hule på (x, y). */
+    /** Giver flokken en hule. */
     private static WolfDen den(World world, WolfPack pack, int x, int y) {
         WolfDen den = new WolfDen();
         world.setTile(new Location(x, y), den);

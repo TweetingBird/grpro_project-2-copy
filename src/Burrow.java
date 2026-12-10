@@ -5,14 +5,13 @@ import java.util.Set;
 import itumulator.world.NonBlocking;
 
 /**
- * K1-3: Kaninhul. Et hul er NonBlocking, så dyr kan stå på det uden at der sker noget (K1-3b).
- * Et hul kan deles af flere kaniner (K1-2f), men en kanin er kun knyttet til ét hul.
- * Hullet holder styr på hvilke kaniner der bor i det.
+ * Et kaninhul (K1-3).
+ * Dyr kan stå på det (K1-3b), og flere kaniner kan dele det (K1-2f).
  */
 public class Burrow implements NonBlocking {
     private final Set<Rabbit> rabbits = new HashSet<>();
 
-    /** Kaldes af Rabbit.joinBurrow - brug den metode for at holde begge sider i sync. */
+    /** Kaldes kun fra Rabbit.joinBurrow. */
     void addRabbit(Rabbit rabbit) {
         rabbits.add(rabbit);
     }
@@ -21,7 +20,7 @@ public class Burrow implements NonBlocking {
         rabbits.remove(rabbit);
     }
 
-    /** En kopi af mængden af kaniner, der bor i hullet. */
+    /** En kopi af hullets kaniner. */
     public Set<Rabbit> getRabbits() {
         return new HashSet<>(rabbits);
     }

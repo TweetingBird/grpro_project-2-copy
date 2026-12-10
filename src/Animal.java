@@ -9,20 +9,15 @@ import itumulator.simulator.Actor;
 import itumulator.world.Location;
 import itumulator.world.World;
 
-// abtrakt supperklasse for alle dyr i simulationen (fx kanin, ult og bjørn).
-// Samler alle fælles felter såsom energy, alder, bevægelse og død.
-
+/** Fælles superklasse for kanin, ulv og bjørn. */
 public abstract class Animal implements Actor, DynamicDisplayInformationProvider {
     protected final Random r;
     protected int age;
     protected int energy;
-    /** KF3-2a: Cordyceps-svampen, der lever i dyret, eller null hvis dyret ikke er inficeret. */
+    /** KF3-2a: Dyrets Cordyceps-svamp, eller null. */
     private Cordyceps infection;
 
-    /**
-     * Fælles indgang for alle dyr. Hver art beskriver sin adfærd i {@link #behave(World)}, men er dyret
-     * inficeret med Cordyceps, overtager svampen dyrets handlinger (KF3-3b).
-     */
+    /** Udfører ét trin. Er dyret smittet, styrer svampen det (KF3-3b). */
     @Override
     public final void act(World world) {
         if (infection != null && world.isOnTile(this)) {
@@ -32,12 +27,12 @@ public abstract class Animal implements Actor, DynamicDisplayInformationProvider
         }
     }
 
-    /** Dyrets egen adfærd i ét simulationstrin. */
+    /** Dyrets egen adfærd i ét trin. */
     protected abstract void behave(World world);
 
     /**
-     * KF3-2a: Svampen tærer på dyret ({@link Cordyceps#DRAIN} ekstra energi pr. trin), og er der ikke mere tilbage,
-     * dør dyret. KF3-3b: Svampen styrer dyret mod det nærmeste andet dyr af samme art.
+     * KF3-2a: Svampen tærer på dyret.
+     * KF3-3b: Svampen styrer det mod et dyr af samme art.
      */
     private void actUnderInfluence(World world) {
         IncrementAge();
@@ -71,7 +66,7 @@ public abstract class Animal implements Actor, DynamicDisplayInformationProvider
         return best;
     }
 
-    /** Smitter dyret med Cordyceps, hvis det ikke allerede er smittet. */
+    /** Smitter dyret med Cordyceps. */
     public void infect() {
         if (infection == null) {
             infection = new Cordyceps();
@@ -82,7 +77,7 @@ public abstract class Animal implements Actor, DynamicDisplayInformationProvider
         return infection != null;
     }
 
-    /** Er dyret inficeret, vises det med svampe (fx wolf-small bliver til wolf-fungi-small). */
+    /** Viser svampebilledet, hvis dyret er smittet. */
     protected DisplayInformation lookIfInfected(DisplayInformation normal) {
         if (infection == null) {
             return normal;
@@ -151,9 +146,8 @@ public abstract class Animal implements Actor, DynamicDisplayInformationProvider
         return Math.max(Math.abs(a.getX() - b.getX()), Math.abs(a.getY() - b.getY()));
     }
     /**
-     * K3-1b: Dyret slettes fra verdenen og efterlader et ådsel med kød svarende til dets størrelse.
-     * KF3-3a: Et dyr, der er inficeret med Cordyceps, er tæret op og efterlader intet ådsel. I stedet forsøger
-     * svampen at sprede sig til levende dyr i nærheden, og kun nu.
+     * Fjerner dyret og efterlader et ådsel (K3-1b).
+     * Smittede dyr spreder i stedet svampen (KF3-3a).
      */
     protected void die(World world) {
         Location spot = carcassLocation(world);
@@ -166,10 +160,10 @@ public abstract class Animal implements Actor, DynamicDisplayInformationProvider
         }
     }
 
-    /** Mængden af kød i dyrets ådsel; afhænger af art og alder (størrelse). */
+    /** Mængden af kød i dyrets ådsel. */
     public abstract int meatAmount();
 
-    /** Feltet, ådslet skal ligge på, eller null hvis dyret ikke er på kortet. */
+    /** Ådslets felt, eller null. */
     protected Location carcassLocation(World world) {
         return world.isOnTile(this) ? world.getLocation(this) : null;
     }
@@ -184,7 +178,7 @@ public abstract class Animal implements Actor, DynamicDisplayInformationProvider
         return null;
     }
 
-    /** Spiser en bid af ådslet, dog ikke mere end dyret har plads til. */
+    /** Spiser en bid af ådslet. */
     protected void eatCarcass(World world, Carcass carcass, int bite) {
         energy += carcass.eat(world, Math.min(bite, maxEnergy() - energy));
     }

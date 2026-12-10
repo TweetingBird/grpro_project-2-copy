@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import itumulator.world.Location;
 import itumulator.world.World;
 
-/** Tests for K3-2a (svamp i ådsler) og K3-2b (svampens spredning og død). */
+/** Tests af svampe (K3-2a, K3-2b). */
 public class FungusTest {
 
     private static final Location HERE = new Location(2, 2);

@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 import itumulator.world.Location;
 import itumulator.world.World;
 
-/** Integrationstest: kører hele simulationen over mange døgn og tjekker invarianter i hvert trin. */
+/** Tester hele simulationen over mange døgn. */
 public class SimulationTest {
 
     private void checkInvariants(World w) {

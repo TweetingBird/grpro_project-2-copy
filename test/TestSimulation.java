@@ -5,10 +5,7 @@ import itumulator.simulator.Actor;
 import itumulator.world.Location;
 import itumulator.world.World;
 
-/**
- * Hjælpeklasse til tests: udfører ét simulationstrin på samme måde som
- * itumulator.simulator.Simulator.simulate(), men uden den grafiske brugerflade.
- */
+/** Udfører ét simulationstrin uden vindue. */
 public class TestSimulation {
 
     public static void simulate(World world) {

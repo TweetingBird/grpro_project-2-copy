@@ -7,19 +7,20 @@ import itumulator.world.Location;
 import itumulator.world.World;
 
 
+/** Et ådsel, som kan spises, nedbrydes og have svamp (K3-1, K3-2a). */
 public class Carcass implements Actor, DynamicDisplayInformationProvider {
-    /** Kødmængden i et ådsel fra input-filen. */
+    /** Kød i et ådsel fra input-filen. */
     public static final int DEFAULT_MEAT = 60;
-    /** Ådsler med mindre kød end dette vises med det lille billede. */
+    /** Mindre ådsler vises med lille billede. */
     public static final int LARGE_MEAT = 60;
-    /** Antallet af simulationstrin, før ådslet nedbrydes. */
+    /** Trin før ådslet nedbrydes. */
     public static final int DECAY_TIME = 20;
-    /** Antallet af simulationstrin, ådslet har eksisteret. */
+    /** Ådslets alder i trin. */
     private int age;
 
     private boolean fungus;
     private int meat;
-    /** Kødmængden, da ådslet blev til: ådslets størrelse. */
+    /** Ådslets oprindelige størrelse. */
     private final int size;
 
     public Carcass(boolean fungus) {
@@ -34,9 +35,8 @@ public class Carcass implements Actor, DynamicDisplayInformationProvider {
     }
 
     /**
-     * Spiser højst {@code wanted} kød. Ådslet forsvinder, når der ikke er mere kød.
-     *
-     * @return mængden af kød, der blev spist
+     * Spiser af ådslet.
+     * @return den spiste mængde kød
      */
     public int eat(World world, int wanted) {
         int eaten = Math.max(0, Math.min(wanted, meat));
@@ -47,10 +47,7 @@ public class Carcass implements Actor, DynamicDisplayInformationProvider {
         return eaten;
     }
 
-    /**
-     * Ældes ét trin for hvert kald. Når ådslet er gammelt nok,
-     * fjernes det fra verdenen, også hvis kødet ikke er spist.
-     */
+    /** Ældes og forsvinder til sidst. */
     @Override
     public void act(World world) {
         if (!world.isOnTile(this)) {
@@ -63,7 +60,7 @@ public class Carcass implements Actor, DynamicDisplayInformationProvider {
         }
     }
 
-    /** Fjerner ådslet; har det svamp i sig, kommer svampen frem på kortet, hvor ådslet lå (K3-2a). */
+    /** Fjerner ådslet. Eventuel svamp kommer frem (K3-2a). */
     private void disappear(World world) {
         Location spot = world.getLocation(this);
         world.delete(this);
@@ -72,7 +69,7 @@ public class Carcass implements Actor, DynamicDisplayInformationProvider {
         }
     }
 
-    /** Svamp spreder sig til ådslet (K3-2b). */
+    /** Smitter ådslet med svamp (K3-2b). */
     public void infect() {
         fungus = true;
     }
@@ -90,7 +87,7 @@ public class Carcass implements Actor, DynamicDisplayInformationProvider {
         return fungus;
     }
 
-    /** Returnerer ådslets nuværende alder i simulationstrin. */
+    /** Ådslets alder i trin. */
     public int getAge() {
         return age;
     }

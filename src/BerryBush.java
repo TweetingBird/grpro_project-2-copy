@@ -6,7 +6,7 @@ import itumulator.simulator.Actor;
 import itumulator.world.NonBlocking;
 import itumulator.world.World;
 
-// (K2-6a) Repræsenterer en bærbusk (fx blåbær eller hindbær).
+/** En bærbusk, som bjørne kan spise af (K2-6a). */
 public class BerryBush implements Actor, NonBlocking, DynamicDisplayInformationProvider {
     // antal simulationstrin det tager for nye bær at gro efter blivet spist.
     public static final int REGROW_TIME = 25;

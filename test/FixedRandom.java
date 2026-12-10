@@ -1,10 +1,7 @@
 
 import java.util.Random;
 
-/**
- * Deterministisk Random til tests: nextDouble() giver en fast værdi (fx 0 = "chancen rammer altid",
- * 0.99 = "chancen rammer aldrig"), og nextInt(bound) vælger altid det første element.
- */
+/** Random med faste værdier til tests. */
 public class FixedRandom extends Random {
     private final double value;
 

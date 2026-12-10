@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import itumulator.world.Location;
 import itumulator.world.World;
 
-/** Tests for K3-1a (ådsler fra input-filen) og K3-1b (døde dyr efterlader ådsler, som kødædere spiser). */
+/** Tests af ådsler (K3-1a, K3-1b). */
 public class CarcassTest {
 
     private static World load(String... lines) {

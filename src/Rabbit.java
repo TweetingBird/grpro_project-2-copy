@@ -10,36 +10,24 @@ import itumulator.world.Location;
 import itumulator.world.World;
 
 /**
- * K1-2: Kanin.
- *
- * Designvalg (tolkning af kravene):
- * - Alder måles i simulationstrin. En kanin dør af alderdom efter MAX_AGE trin (K1-2b).
- * - K1-2d: Alderen bestemmer energien: jo ældre, jo lavere maksimal energi (maxEnergy()).
- * - K1-2c: En kanin bruger 1 energi pr. trin den er vågen, og dør ved 0 energi. Den spiser det græs,
- *   den står PÅ (græs er NonBlocking), og går mod nærliggende græs, når den er sulten.
- * - K1-2e: Voksne kaniner med nok energi og et frit nabofelt kan få unger (koster energi).
- *   Ungen får den energi, forælderen bruger (så energi ikke opstår af ingenting), og arver forælderens hul.
- * - K1-2f: Om aftenen (de sidste EVENING_LENGTH dagtrin) skal en kanin uden hul enten dele det
- *   nærmeste eksisterende hul (SHARE_BURROW_CHANCE) eller grave et nyt på sit eget felt. Der kan kun
- *   graves på et felt uden græs/hul, da et felt kun rummer ét NonBlocking objekt.
- * - K1-2g: Om aftenen og natten går kaninen mod sit hul. Når den står på hullet, fjernes den fra
- *   kortet (remove, ikke delete), så den sover usynligt. Næste morgen dukker den op ved hullet.
- * - Når en kanin dør, søger de andre mod et hul og gemmer sig dér en hel simulationsdag.
- * - Kun én handling pr. act-kald, så bevægelserne kan ses i brugerfladen.
+ * En kanin (K1-2).
+ * Den spiser græs, bliver ældre og får unger (K1-2b til K1-2e).
+ * Om natten sover den i sit hul (K1-2f, K1-2g).
+ * Den gemmer sig, når en kanin i nærheden dør voldsomt.
  */
 public class Rabbit extends Animal {
     public static final int MAX_AGE = 200;
     public static final int ADULT_AGE = 40;
     public static final int MAX_ENERGY = 100;
-    /** Maksimal energi for en kanin af maksimal alder. */
+    /** Maksimal energi for en gammel kanin. */
     public static final int MIN_MAX_ENERGY = 40;
     public static final int ENERGY_PER_GRASS = 30;
     public static final int REPRODUCTION_COST = 25;
     public static final double REPRODUCTION_CHANCE = 0.05;
     public static final double SHARE_BURROW_CHANCE = 0.5;
-    /** Antal dagtrin til sidst på dagen, hvor kaninerne søger mod deres hul. */
+    /** Trin, hvor kaninen søger hjem om aftenen. */
     public static final int EVENING_LENGTH = 3;
-    /** Kaniner inden for så mange felter fra en voldsom død går i skjul. */
+    /** Afstand, hvor en død skræmmer kaniner. */
     public static final int FEAR_RADIUS = 5;
 
     private Burrow burrow; // null indtil kaninen har et hul
@@ -157,7 +145,7 @@ public class Rabbit extends Animal {
         energy -= REPRODUCTION_COST;
     }
 
-    /** Flytter til et tilfældigt tomt nabofelt, hvis der er et. */
+    /** Flytter til et tilfældigt nabofelt. */
     // ---------------------------------------------------------------- aften/nat
 
     private void goHome(World world) {
@@ -183,7 +171,7 @@ public class Rabbit extends Animal {
         stepToward(world, here, home);
     }
 
-    /** Vælger hul: del det nærmeste eller grav. Returnerer true hvis der blev gravet. */
+    /** Deler eller graver et hul. True, hvis der blev gravet. */
     private boolean chooseBurrow(World world, Location here) {
         Burrow nearest = nearestBurrow(world, here);
         boolean canDig = !world.containsNonBlocking(here);
@@ -198,14 +186,14 @@ public class Rabbit extends Animal {
         return false;
     }
 
-    /** Graver et nyt hul på kaninens felt og flytter ind. Feltet må ikke have et NonBlocking objekt. */
+    /** Graver et hul og flytter ind. */
     public void digBurrow(World world) {
         Burrow b = new Burrow();
         world.setTile(world.getLocation(this), b);
         joinBurrow(b);
     }
 
-    /** Knytter kaninen til et hul (og løser den fra et eventuelt tidligere hul). */
+    /** Flytter kaninen til et hul. */
     public void joinBurrow(Burrow b) {
         if (burrow != null) {
             burrow.removeRabbit(this);
@@ -229,7 +217,7 @@ public class Rabbit extends Animal {
         return best;
     }
 
-    /** Om morgenen dukker kaninen op ved hullet - eller et tomt nabofelt, hvis hullet er optaget. */
+    /** Kaninen kommer op af hullet. */
     private void wakeUp(World world) {
         Location home = world.getLocation(burrow);
         Location target = null;
@@ -273,7 +261,7 @@ public class Rabbit extends Animal {
         return age < ADULT_AGE ? 40 : 80;
     }
 
-    /** En kanin, der dør i sit hul, efterlader ådslet ved hullet (eller et tomt nabofelt). */
+    /** Dør kaninen i hullet, lægges ådslet ved siden af. */
     @Override
     protected Location carcassLocation(World world) {
         if (!inBurrow) {
@@ -295,7 +283,7 @@ public class Rabbit extends Animal {
 
     // ---------------------------------------------------------------- tilstand
 
-    /** K1-2d: jo ældre kaninen er, jo mindre energi kan den have. */
+    /** Ældre kaniner har mindre energi (K1-2d). */
     @Override
     public int maxEnergy() {
         return MAX_ENERGY - (MAX_ENERGY - MIN_MAX_ENERGY) * Math.min(age, MAX_AGE) / MAX_AGE;

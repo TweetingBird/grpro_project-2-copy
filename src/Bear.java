@@ -8,6 +8,7 @@ import itumulator.executable.DisplayInformation;
 import itumulator.world.Location;
 import itumulator.world.World;
 
+/** En bjørn med et territorium (K2-5a). Den jager og spiser bær. */
 public class Bear extends Animal {
 
 private static final int MAX_ENERGY = 200;
@@ -98,7 +99,7 @@ private boolean huntAdjacent(World world, Location here) {
     return true;
 }
 
-/** KF2-4: En flok ulve kan dræbe bjørnen. Rammes bjørnen til 0 energi, dør den og bliver til et ådsel. */
+/** KF2-4: Bjørnen rammes af en ulv og kan dø. */
 public void hitByWolf(World world, int damage) {
     consumeEnergy(damage);
     if (energy <= 0 && world.isOnTile(this)) {

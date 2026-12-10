@@ -16,7 +16,7 @@ public class RabbitTest {
         w.setDay();
     }
 
-    /** Sætter tiden til et bestemt trin i døgnet (0-9 er dag, 10-19 er nat). */
+    /** Sætter tidspunktet på døgnet. */
     private void setTime(int t) {
         w.setDay();
         for (int i = 0; i < t; i++) w.step();
